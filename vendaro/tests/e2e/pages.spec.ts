@@ -61,6 +61,9 @@ test("search engines get both languages and no private pages", async ({ page, re
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/ar$/);
   await page.goto("/en/terms");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  // A loading screen above public pages would turn these into 200.
+  expect((await request.get("/en/no-such-page")).status()).toBe(404);
+  expect((await request.get("/en")).status()).toBe(200);
   expect(await (await request.get("/sitemap.xml")).text()).toContain("/ar");
 });
 

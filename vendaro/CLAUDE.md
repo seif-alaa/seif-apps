@@ -30,6 +30,7 @@ If the image registry refuses downloads, set `SUPABASE_INTERNAL_IMAGE_REGISTRY=d
 - `serviceDb()` bypasses every rule. Use it only where there is no user.
 - Never return an email or phone to another person. A pgTAP test lists the only tables that may hold them.
 - Every screen: loading, empty and error states, 375, 768 and 1280px, both languages, keyboard, one blue button.
+- `loading.tsx` belongs under `(private)` only. Above a public page it turns 404 into 200. Public pages use `<Suspense>` around the slow part.
 - No invented numbers. Hide what has no data.
 - No model names in commits or code.
 
