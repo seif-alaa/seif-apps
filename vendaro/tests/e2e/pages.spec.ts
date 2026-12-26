@@ -10,6 +10,9 @@ async function inspect(page: Page, path: string, l: string, size: keyof typeof s
   await page.goto(`/${l}${path}`);
   const where = `${l}${path || "/home"} ${size}`;
   await expect(page.locator("html")).toHaveAttribute("dir", l === "ar" ? "rtl" : "ltr");
+  // Visible, not just present: while a page streams in, its content waits hidden behind the loading screen.
+  await expect(page.locator("h1"), where).toBeVisible();
+  await expect(page.locator(".skeleton"), where).toHaveCount(0);
   await expect(page.locator("h1"), where).toHaveCount(1);
   expect(await page.locator(".btn--primary").count(), `${where}: blue buttons`).toBeLessThanOrEqual(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${where}: sideways scroll`).toBeLessThanOrEqual(0);
