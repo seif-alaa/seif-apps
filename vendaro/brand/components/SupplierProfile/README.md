@@ -1,0 +1,1 @@
+Proof before the ask: badge, factory label, MOQ, lead time and reply time all sit above or beside "Message supplier", which is always in reach. Below 1024px the spec block moves above the tabs, and "Message supplier" moves into the sticky `.action-bar`: copy the mobile markup.

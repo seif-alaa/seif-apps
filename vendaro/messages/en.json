@@ -1,0 +1,138 @@
+{
+  "meta": {
+    "title": "[brand]",
+    "template": "%s | [brand]",
+    "description": "We interview every supplier and check their quality before they are listed. Compare minimum orders and message them directly."
+  },
+  "common": {
+    "skip": "Skip to content",
+    "menu": "Menu",
+    "closeMenu": "Close menu",
+    "close": "Close",
+    "mainNav": "Main",
+    "loading": "Loading",
+    "save": "Save changes",
+    "goHome": "Go to homepage",
+    "tryAgain": "Try again",
+    "languageName": "English",
+    "switchTo": "العربية"
+  },
+  "header": { "forSuppliers": "For suppliers", "supplierArea": "Supplier area", "admin": "Admin", "signIn": "Sign in", "account": "Account", "accountOf": "Account, {name}" },
+  "footer": {
+    "buyers": "Buyers", "suppliers": "Suppliers", "company": "Company",
+    "howChecking": "How checking works", "createAccount": "Create an account", "apply": "Apply to join", "supplierSignIn": "Supplier sign in",
+    "terms": "Terms", "privacy": "Privacy"
+  },
+  "home": {
+    "body": "We interview every supplier and check their quality before they are listed. Compare minimum orders and message them directly.",
+    "create": "Create an account",
+    "account": "Go to your account",
+    "howTitle": "How we check suppliers",
+    "step1": "1. We interview them", "step1Body": "We speak with every supplier directly.",
+    "step2": "2. We check quality", "step2Body": "We check their products before listing.",
+    "step3": "3. We list them", "step3Body": "Only then can you see and message them."
+  },
+  "auth": {
+    "signInTitle": "Sign in",
+    "supplierSignInTitle": "Supplier sign in",
+    "adminSignInTitle": "Admin sign in",
+    "signUpTitle": "Create your account",
+    "signUpBody": "Buy from suppliers we have already checked. One account also lets you sell later.",
+    "supplierSignUpTitle": "Create a supplier account",
+    "supplierSignUpBody": "First your sign-in, then your company. Every supplier is interviewed and checked before listing.",
+    "name": "Your name", "nameHelp": "People you message will see this name.",
+    "email": "Work email", "emailPlaceholder": "you@company.com", "emailHelp": "We never show your email to anyone you message.",
+    "password": "Password", "newPassword": "New password", "passwordHelp": "At least 10 characters.",
+    "showPassword": "Show password",
+    "terms": "I accept the <terms>terms</terms> and the <privacy>privacy policy</privacy>.",
+    "signIn": "Sign in", "signUp": "Create account",
+    "forgot": "Forgot your password?",
+    "noAccount": "New here?", "createOne": "Create an account",
+    "haveAccount": "Already have an account?",
+    "areSupplier": "Are you a supplier?", "supplierSignInLink": "Supplier sign in",
+    "areBuyer": "Looking to buy?", "buyerSignInLink": "Buyer sign in",
+    "newSupplier": "New supplier?", "supplierCreate": "Create a supplier account",
+    "checkTitle": "Check your email",
+    "checkBody": "If this address can be used, we have sent a link to it. Open the link to finish. Check your spam folder too.",
+    "checkAgain": "Did not get it? Wait a minute, then try again.",
+    "backToSignIn": "Back to sign in",
+    "confirmTitle": "Confirm your email", "confirmBody": "One last step. Press the button to confirm this is your address.", "confirmButton": "Confirm my email",
+    "recoverTitle": "Choose a new password", "recoverBody": "Press the button to continue, then choose a new password.", "recoverButton": "Continue",
+    "forgotTitle": "Reset your password", "forgotBody": "Enter your email and we will send you a link to choose a new password.", "forgotButton": "Send the link",
+    "resetTitle": "Choose a new password", "resetButton": "Save new password"
+  },
+  "validation": {
+    "name": "Enter your name, up to 80 characters.",
+    "email": "Add the full address, like name@company.com.",
+    "password": "Use between 10 and 72 characters.",
+    "passwordRequired": "Enter your password.",
+    "terms": "Accept the terms and the privacy policy to continue.",
+    "company": "Enter your company name, up to 120 characters.",
+    "phone": "Use digits only, like +20 100 000 0000.",
+    "reason": "Use up to 1,000 characters."
+  },
+  "errors": {
+    "fields": "Some answers need a change. Everything else is still here.",
+    "credentials": "That email and password do not match. Check both and try again.",
+    "unconfirmed": "Your email is not confirmed yet. Open the link we sent you, or create the account again to get a new link.",
+    "tooMany": "Too many tries. Wait 15 minutes, then try again.",
+    "link": "This link has expired or was already used. Ask for a new one.",
+    "samePassword": "Choose a password you have not used here before.",
+    "weakPassword": "This password is too easy to guess. Choose a longer one.",
+    "session": "You have been signed out. Sign in, then try again.",
+    "hasCompany": "This account already has a supplier company.",
+    "unknown": "Something went wrong on our side. What you typed is still here, so try again.",
+    "pageTitle": "This page did not load", "pageBody": "The problem is on our side. Your data is safe.",
+    "notFoundTitle": "We could not find this page", "notFoundBody": "The link may be old, or the page may have moved."
+  },
+  "terms": {
+    "title": "Read and accept the terms", "body": "You need to accept the current terms and privacy policy to keep using your account.",
+    "button": "Accept and continue", "signOut": "Sign out"
+  },
+  "legal": {
+    "termsTitle": "Terms", "privacyTitle": "Privacy",
+    "draftTitle": "Draft. Not legal text.", "draftBody": "This page holds the place of the final text. A lawyer must write or approve it before launch.",
+    "version": "Version {version}"
+  },
+  "account": {
+    "title": "Account",
+    "detailsTitle": "Your details",
+    "company": "Company", "companyHelp": "Optional. Suppliers you message will see it.",
+    "phone": "Phone", "phoneHelp": "Optional. We never show it to anyone you message.",
+    "email": "Email", "language": "Language for emails",
+    "saved": "Your details are saved.",
+    "termsTitle": "Terms", "termsAccepted": "You accepted the current terms on <date></date>.",
+    "sellTitle": "Sell on [brand]", "sellBody": "Use this same account to apply as a supplier.", "sellButton": "Start a supplier company", "openSupplier": "Open supplier area",
+    "signOut": "Sign out",
+    "deleteTitle": "Delete your account",
+    "deleteBody": "Ask us to delete your account and personal details. Messages you sent stay with the people you sent them to, without your name.",
+    "deleteReason": "Why are you leaving?", "deleteReasonHelp": "Optional.",
+    "deleteButton": "Ask to delete my account",
+    "deleteConfirmTitle": "Ask us to delete this account?", "deleteConfirmBody": "Your account keeps working until we finish. You can cancel before then.",
+    "deleteKeep": "Keep my account",
+    "deletePendingTitle": "You asked us to delete this account.", "deletePendingBody": "Sent on <date></date>. Your account works until we finish.",
+    "deleteCancel": "Cancel the request"
+  },
+  "supplier": {
+    "startTitle": "Name your company", "startBody": "Buyers will know you by this name. You can add the second language later.",
+    "company": "Company name", "companyHelp": "The name buyers see, not the legal name.",
+    "startButton": "Create company",
+    "overview": "Overview", "settings": "Account",
+    "readyTitle": "Your supplier account is ready", "readyBody": "The next step is the application. It is not open yet.",
+    "teamTitle": "Team", "you": "You", "teamMember": "Team member", "role": "Role", "person": "Person", "owner": "Owner", "staff": "Staff"
+  },
+  "admin": {
+    "title": "Admin", "deletionTitle": "Account deletion requests", "deletionEmpty": "No open requests", "deletionEmptyBody": "Requests to delete an account will show here.",
+    "person": "Person", "noName": "No name", "asked": "Asked on", "reason": "Reason", "noReason": "None given"
+  },
+  "emails": {
+    "confirmationSubject": "Confirm your email for [brand]",
+    "confirmationBody": "Confirm this address to start using your [brand] account.",
+    "confirmationButton": "Confirm my email",
+    "confirmationNote": "The link works for one hour. If you did not create an account, ignore this email.",
+    "recoverySubject": "Choose a new password for [brand]",
+    "recoveryBody": "Someone asked for a new password for this account.",
+    "recoveryButton": "Choose a new password",
+    "recoveryNote": "The link works for one hour. If it was not you, ignore this email. Your password stays the same."
+  }
+}

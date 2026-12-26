@@ -1,0 +1,27 @@
+-- Shared set-up is repeated through this file with \ir. Everything runs in a transaction and rolls back.
+create or replace function pg_temp.new_user(p_email text, p_meta jsonb default '{}') returns uuid language plpgsql as $$
+declare v uuid := gen_random_uuid();
+begin
+  insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, raw_app_meta_data, email_confirmed_at, created_at, updated_at)
+  values (v, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', p_email, p_meta, '{}', now(), now(), now());
+  return v;
+end $$;
+create or replace function pg_temp.act_as(p_user uuid) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', case when p_user is null then '{"role":"anon"}' else json_build_object('sub', p_user, 'role', 'authenticated')::text end, true);
+  perform set_config('role', case when p_user is null then 'anon' else 'authenticated' end, true);
+end $$;
+-- A company that passed both checks and has a running plan.
+create or replace function pg_temp.new_supplier(p_owner uuid, p_name text) returns uuid language plpgsql as $$
+declare v uuid;
+begin
+  insert into public.suppliers (track) values ('own_factory') returning id into v;
+  insert into public.supplier_texts values (v, 'en', p_name, null);
+  insert into public.supplier_private values (v, 'Old Legal Name', 'Old address', 'Owner', 'private@supplier.test', '+20 100 000 0000');
+  insert into public.supplier_state (supplier_id, approved_at) values (v, now());
+  insert into public.supplier_verifications values (v, current_date - 9, current_date - 5, current_date - 5);
+  insert into public.supplier_subscriptions (supplier_id, status, current_period_end) values (v, 'active', now() + interval '20 days');
+  insert into public.supplier_members values (v, p_owner, 'owner');
+  return v;
+end $$;
+grant usage on schema extensions to anon, authenticated;

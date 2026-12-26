@@ -1,0 +1,46 @@
+<!-- @dsCard group="3 Controls" height=776 width=1040 -->
+<!doctype html><html lang="en"><head><link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../bundle.css"><script src="../bundle.js"></script><meta charset="utf-8"><title>Input</title><style>body{padding:24px;background:var(--surface)}
+.pv{display:grid;gap:28px;align-content:start}.pv-row{display:flex;flex-wrap:wrap;gap:20px 16px;align-items:end}.pv-row.top{align-items:start}
+.pv-s{display:grid;gap:8px;justify-items:start}.pv-s>*{max-width:100%}.pv-s.fill{justify-items:stretch}.pv-n{font:500 12px/18px var(--font-sans);color:var(--text-muted)}
+.pv-cols{display:grid;gap:24px;align-items:start}.phone{width:375px;border:1px solid var(--border-strong);border-radius:8px;overflow:clip;background:var(--surface)}.desk{border:1px solid var(--border-strong);border-radius:8px;overflow:clip;background:var(--surface);min-width:0}
+.pad{padding:16px}.phone .tabbar,.phone .action-bar,.phone .header,.desk .header,.desk aside{position:static}.pv h4.pv-h{font:600 14px/20px var(--font-sans)}
+[data-viewport="mobile"] { --page-margin: var(--page-margin-mobile); --grid-gap: var(--grid-gap-mobile); --header-height: var(--header-height-mobile); --text-display-size: var(--text-display-size-mobile); --text-display-line: var(--text-display-line-mobile); --text-h1-size: var(--text-h1-size-mobile); --text-h1-line: var(--text-h1-line-mobile); --text-h2-size: var(--text-h2-size-mobile); --text-h2-line: var(--text-h2-line-mobile); --text-h3-size: var(--text-h3-size-mobile); --text-h3-line: var(--text-h3-line-mobile); --text-price-size: var(--text-price-size-mobile); --text-price-line: var(--text-price-line-mobile); --text-moq-size: var(--text-moq-size-mobile); --text-moq-line: var(--text-moq-line-mobile); }
+[data-viewport="mobile"][dir="rtl"] { --text-display-line: var(--text-display-line-ar-mobile); --text-h1-line: var(--text-h1-line-ar-mobile); --text-h2-line: var(--text-h2-line-ar-mobile); }
+[data-viewport="mobile"] .section { padding-block: var(--space-12); }
+[data-viewport="mobile"] .grid { grid-template-columns: repeat(var(--cols-mobile, 1), minmax(0, 1fr)); }
+[data-viewport="mobile"] .only-mobile { display: grid !important; }
+[data-viewport="mobile"] .only-desktop { display: none !important; }
+[data-viewport="mobile"] .header > .page { gap: var(--space-2); justify-content: space-between; }
+[data-viewport="mobile"] .logo { font-size: 20px; line-height: 28px; gap: 8px; }
+[data-viewport="mobile"] .logo svg, [data-viewport="mobile"] .logo img { width: 28px; height: 28px; }
+[data-viewport="mobile"] .footer .cols { grid-template-columns: 1fr 1fr; }
+[data-viewport="mobile"] .footer .cols > :first-child { grid-column: 1 / -1; }
+[data-viewport="mobile"] .footer .legal { flex-direction: column; }
+[data-viewport="mobile"] .hero .page { padding-block: var(--space-12); gap: var(--space-5); }
+[data-viewport="mobile"] .search--lg { display: grid; grid-template-columns: auto 1fr; }
+[data-viewport="mobile"] .search--lg input { min-height: 48px; font-size: var(--text-body-size); }
+[data-viewport="mobile"] .search--lg .btn { grid-column: 1 / -1; min-height: var(--control-md); }
+[data-viewport="mobile"] .resume, [data-viewport="mobile"] .how { grid-template-columns: 1fr; }
+[data-viewport="mobile"] .how { gap: var(--space-6); }
+[data-viewport="mobile"] .resume a + a { border-inline-start: 0; border-block-start: var(--stroke-hairline) solid var(--border); }
+[data-viewport="mobile"] .category { padding-inline: var(--space-4); min-height: 56px; }
+[data-viewport="mobile"] .steps { grid-template-columns: 1fr; gap: 0; }
+[data-viewport="mobile"] .step { min-height: 72px; padding: 3px 0 var(--space-4); padding-inline-start: 44px; }
+[data-viewport="mobile"] .step::before { inset-block: 0; inset-inline: 13px auto; width: 2px; height: auto; }
+[data-viewport="mobile"] .verified-panel header { padding: var(--space-5); }
+[data-viewport="mobile"] .verified-panel ul { padding-inline: var(--space-5); }
+[data-viewport="mobile"] .verified-panel footer { padding: var(--space-4) var(--space-5) var(--space-5); }
+[data-viewport="mobile"] .scrim { place-items: end stretch; padding: 0; }
+[data-viewport="mobile"] .dialog { max-width: none; border-end-start-radius: 0; border-end-end-radius: 0; }
+[data-viewport="mobile"] .dialog-foot { flex-direction: column-reverse; }
+[data-viewport="mobile"] .dialog-foot .btn { width: 100%; }
+[data-viewport="mobile"] .toast { width: 100%; }
+[data-viewport="mobile"] .profile { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); padding-block: var(--space-4) var(--space-8); }
+[data-viewport="mobile"] .gallery { grid-template-columns: 1fr; }
+[data-viewport="mobile"] .gallery .photo:first-child { aspect-ratio: 4 / 3; }
+[data-viewport="mobile"] .gallery .photo:not(:first-child) { display: none; }
+[data-viewport="mobile"] .dash { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+[data-viewport="mobile"] .side { display: none; }
+[data-viewport="mobile"] .dash-main { padding: var(--space-5) var(--space-4); }
+[data-viewport="mobile"] .dash-cols { grid-template-columns: minmax(0, 1fr); }
+[data-viewport="mobile"] .stack-mobile { flex-direction: column; align-items: stretch; }</style></head><body><div class="pv"><div class="pv-cols" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="pv-s fill" style=""><span class="pv-n">Default, empty</span><div style="width:100%"><div class="field"><label>Work email</label><input class="input " placeholder="you@company.com" value="" ><span class="help"><span>We send replies here.</span></span></div></div></div><div class="pv-s fill" style=""><span class="pv-n">Hover</span><div style="width:100%"><div class="field"><label>Work email</label><input class="input is-hover" placeholder="you@company.com" value="" ></div></div></div><div class="pv-s fill" style=""><span class="pv-n">Focus</span><div style="width:100%"><div class="field"><label>Work email</label><input class="input is-focus" placeholder="you@company.com" value="name@" ></div></div></div><div class="pv-s fill" style=""><span class="pv-n">Disabled</span><div style="width:100%"><div class="field"><label>Work email</label><input class="input " placeholder="you@company.com" value="name@company.com" disabled><span class="help"><span>Ask your admin to change this.</span></span></div></div></div><div class="pv-s fill" style=""><span class="pv-n">Loading</span><div style="width:100%"><div class="field"><label>Company name</label><span class="input-wrap"><input class="input" value="Company"><span class="suffix spinner"></span></span><span class="help"><span>Checking the name…</span></span></div></div></div><div class="pv-s fill" style=""><span class="pv-n">Error</span><div style="width:100%"><div class="field"><label>Work email</label><input class="input " placeholder="you@company.com" value="name@company" aria-invalid="true"><span class="help help--error"><svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><line x1="12" x2="12" y1="8" y2="12" /><line x1="12" x2="12.01" y1="16" y2="16" /></svg><span>Add the full address, like name@company.com.</span></span></div></div></div><div class="pv-s fill" style=""><span class="pv-n">With a unit</span><div style="width:100%"><div class="field"><label>Minimum order</label><span class="input-wrap"><input class="input num" inputmode="numeric" placeholder="000"><span class="suffix">pcs</span></span><span class="help"><span>The smallest order you accept.</span></span></div></div></div><div class="pv-s fill" style=""><span class="pv-n">Long text</span><div style="width:100%"><div class="field"><label>What do you need?</label><textarea class="input" placeholder="Product, quantity, fabric, deadline"></textarea></div></div></div><div class="pv-s fill" style=""><span class="pv-n">Checkbox</span><div style="width:100%"><label class="check"><input type="checkbox" checked>Verified suppliers only</label><label class="check"><input type="checkbox">Has own factory</label><label class="check"><input type="checkbox" disabled>Not available yet</label></div></div></div><div class="pv-s"><span class="pv-n">Mobile, 375px</span><div class="phone pad" data-viewport="mobile" dir="ltr"><div class="stack"><div class="field"><label>Minimum order</label><input class="input " placeholder="000" value="" ><span class="help"><span>The smallest order you accept.</span></span></div><button class="btn btn--primary btn--block" >Save listing</button></div></div></div></div></body></html>

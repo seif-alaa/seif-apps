@@ -1,0 +1,49 @@
+{
+  "name": "marketplace",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "next typegen && tsc --noEmit",
+    "db:types": "node scripts/db-types.mjs",
+    "db:reset": "supabase db reset",
+    "db:stop": "supabase stop",
+    "brand:build": "node scripts/build-brand.mjs",
+    "admin:create": "node scripts/admin-create.mjs",
+    "demo:add": "node scripts/demo.mjs add",
+    "demo:remove": "node scripts/demo.mjs remove",
+    "test": "vitest run",
+    "test:db": "supabase test db",
+    "test:e2e": "playwright test --trace off"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.121.0",
+    "lucide-react": "^1.96.0",
+    "next": "^16.5.3",
+    "next-intl": "^4.17.5",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.63.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.3",
+    "playwright-core": "^1.63.0",
+    "sharp": "^0.35.6",
+    "supabase": "^3.8.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

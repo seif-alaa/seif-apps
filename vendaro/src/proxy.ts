@@ -1,0 +1,34 @@
+import { createServerClient } from "@supabase/ssr";
+import type { NextRequest } from "next/server";
+import createMiddleware from "next-intl/middleware";
+import { routing } from "./i18n/routing";
+import { sessionCookie, supabaseKey, supabaseUrl } from "./lib/env";
+
+const intl = createMiddleware(routing);
+
+// Chooses the language and keeps the session fresh. It is not the permission check: pages and the database are.
+export default async function proxy(request: NextRequest) {
+  const hasSession = request.cookies.getAll().some((c) => c.name.startsWith("sb-"));
+  if (!hasSession) return intl(request);
+
+  const refreshed: { name: string; value: string; options: object }[] = [];
+  let extra: Record<string, string> = {};
+  const supabase = createServerClient(supabaseUrl(), supabaseKey(), {
+    cookieOptions: sessionCookie(),
+    cookies: {
+      getAll: () => request.cookies.getAll(),
+      setAll: (list, headers) => {
+        for (const c of list) request.cookies.set(c.name, c.value); // the page sees the new session
+        refreshed.push(...list);
+        extra = { ...extra, ...headers };
+      },
+    },
+  });
+  await supabase.auth.getClaims();
+  const response = intl(request);
+  for (const c of refreshed) response.cookies.set(c.name, c.value, c.options);
+  for (const [k, v] of Object.entries(extra)) response.headers.set(k, v);
+  return response;
+}
+
+export const config = { matcher: ["/((?!api|_next|_vercel|icons|.*\\..*).*)"] };
