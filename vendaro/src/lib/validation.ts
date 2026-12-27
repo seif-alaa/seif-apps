@@ -64,12 +64,15 @@ const money = z.preprocess((v) => (typeof v === "string" && v.trim() ? westernDi
 export const productSchema = z.object({
   nameEn: optional(z.string().trim().max(160, "productName")), nameAr: optional(z.string().trim().max(160, "productName")),
   descriptionEn: text(6000), descriptionAr: text(6000), category: z.uuid("choose"), moq: whole(1, 100_000_000, "number"), unit: z.string().regex(/^[a-z_]+$/, "choose"),
-  priceMin: money, priceMax: money, currency: z.enum(["EGP", "USD"], "choose"), leadMin: whole(1, 730, "days"), leadMax: whole(1, 730, "days"),
+  priceMin: money, priceMax: money, currency: z.enum(["EGP", "USD"], "choose"), leadMin: whole(1, 730, "days"), leadMax: whole(1, 730, "days"), deliveryMin: whole(1, 730, "days"), deliveryMax: whole(1, 730, "days"),
 }).refine((v) => v.nameEn ?? v.nameAr, { path: ["nameEn"], message: "productNameEither" })
   .refine((v) => !v.priceMax || v.priceMin, { path: ["priceMin"], message: "priceFrom" })
   .refine((v) => !v.priceMin || !v.priceMax || v.priceMax >= v.priceMin, { path: ["priceMax"], message: "range" })
   .refine((v) => !v.leadMax || v.leadMin, { path: ["leadMin"], message: "days" })
-  .refine((v) => !v.leadMin || !v.leadMax || v.leadMax >= v.leadMin, { path: ["leadMax"], message: "range" });
+  .refine((v) => !v.leadMin || !v.leadMax || v.leadMax >= v.leadMin, { path: ["leadMax"], message: "range" })
+  .refine((v) => !(v.deliveryMin || v.deliveryMax) || v.leadMin || v.leadMax, { path: ["leadMin"], message: "leadFirst" })
+  .refine((v) => !v.deliveryMax || v.deliveryMin, { path: ["deliveryMin"], message: "days" })
+  .refine((v) => !v.deliveryMin || !v.deliveryMax || v.deliveryMax >= v.deliveryMin, { path: ["deliveryMax"], message: "range" });
 export const aboutSchema = z.object({ aboutEn: text(4000), aboutAr: text(4000) });
 export const planSchema = z.object({ kind: z.enum(["trial", "active"], "choose"), until: day });
 export const claimSchema = z.object({ reference: optional(z.string().trim().max(120, "reference")) });

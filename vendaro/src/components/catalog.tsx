@@ -33,13 +33,27 @@ export function Gallery({ ids, type, name }: { ids: string[]; type: "product" | 
 
 const Num = ({ children }: { children: ReactNode }) => <span className="num" dir="ltr">{children}</span>;
 type SpecData = Pick<ProductCardData, "moq" | "unit" | "unitOne" | "priceMin" | "priceMax" | "currency" | "leadMin" | "leadMax">;
-export function ProductSpecs({ p, reply }: { p: SpecData; reply?: number | null }) {
+type Delivery = { min: number | null; max: number | null; country: string | null };
+/** Making the MOQ and bringing it to the buyer, added up. Nothing is shown unless the supplier gave both. */
+function ExpectedDelivery({ p, delivery: d }: { p: SpecData; delivery: Delivery }) {
+  const t = useTranslations("catalog");
+  if (!p.leadMin || !d.min) return null;
+  return (
+    <div className="wide">
+      <dt>{t.rich("expected", { moq: () => <Num>{p.moq.toLocaleString("en")}</Num>, unit: p.unit })}</dt>
+      <dd className="text-price"><Days from={p.leadMin + d.min} to={(p.leadMax ?? p.leadMin) + (d.max ?? d.min)} /></dd>
+      <dd className="text-caption is-muted">{t.rich(d.country ? "expectedPartsIn" : "expectedParts", { lead: () => <Num>{rangeText(p.leadMin!, p.leadMax)}</Num>, delivery: () => <Num>{rangeText(d.min!, d.max)}</Num>, country: d.country ?? "" })}</dd>
+    </div>
+  );
+}
+export function ProductSpecs({ p, reply, delivery }: { p: SpecData; reply?: number | null; delivery?: Delivery }) {
   const t = useTranslations("catalog");
   return (
     <dl className="specs">
       <div><dt>{t("moq")}</dt><dd className="text-moq"><Num>{p.moq.toLocaleString("en")}</Num> {p.unit}</dd></div>
       <div><dt>{t("price", { unit: p.unitOne })}</dt><dd className="text-price">{p.priceMin && p.currency ? <Num>{priceText(p.priceMin, p.priceMax, p.currency)}</Num> : <span className="text-label">{t("askSupplier")}</span>}</dd></div>
       {p.leadMin && <div><dt>{t("lead")}</dt><dd className="text-price"><Days from={p.leadMin} to={p.leadMax} /></dd></div>}
+      {delivery && <ExpectedDelivery p={p} delivery={delivery} />}
       <Reply minutes={reply} />
     </dl>
   );

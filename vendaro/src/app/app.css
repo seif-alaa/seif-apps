@@ -126,3 +126,6 @@ a.tab { text-decoration: none; }
 }
 /* A dialog opened from a table cell would keep the cell's text on one line. */
 .dialog { white-space: normal; text-align: start; }
+.specs > .wide { grid-column: 1 / -1; }
+.specs:has(> .wide) > div:not(:last-child) { padding-block-end: var(--space-3); }
+.specs .wide .text-caption { font-weight: 400; }

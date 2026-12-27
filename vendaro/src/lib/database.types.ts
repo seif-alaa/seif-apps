@@ -695,14 +695,14 @@ isOneToOne: false
                   ]
                 },"products": {
                   Row: {
-                    "category_id": string,"created_at": string,"currency_code": string | null,"hidden_at": string | null,"hidden_reason": string | null,"id": string,"lead_time_max_days": number | null,"lead_time_min_days": number | null,"moq": number | null,"moq_unit": string,"price_max": number | null,"price_min": number | null,"published_at": string | null,"review": string,"review_note": string | null,"sample_available": boolean,"status": string,"submitted_at": string | null,"supplier_id": string,"updated_at": string
+                    "category_id": string,"created_at": string,"currency_code": string | null,"delivery_max_days": number | null,"delivery_min_days": number | null,"hidden_at": string | null,"hidden_reason": string | null,"id": string,"lead_time_max_days": number | null,"lead_time_min_days": number | null,"moq": number | null,"moq_unit": string,"price_max": number | null,"price_min": number | null,"published_at": string | null,"review": string,"review_note": string | null,"sample_available": boolean,"status": string,"submitted_at": string | null,"supplier_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "category_id": string,"created_at"?: string,"currency_code"?: string | null,"hidden_at"?: string | null,"hidden_reason"?: string | null,"id"?: string,"lead_time_max_days"?: number | null,"lead_time_min_days"?: number | null,"moq"?: number | null,"moq_unit"?: string,"price_max"?: number | null,"price_min"?: number | null,"published_at"?: string | null,"review"?: string,"review_note"?: string | null,"sample_available"?: boolean,"status"?: string,"submitted_at"?: string | null,"supplier_id": string,"updated_at"?: string
+                    "category_id": string,"created_at"?: string,"currency_code"?: string | null,"delivery_max_days"?: number | null,"delivery_min_days"?: number | null,"hidden_at"?: string | null,"hidden_reason"?: string | null,"id"?: string,"lead_time_max_days"?: number | null,"lead_time_min_days"?: number | null,"moq"?: number | null,"moq_unit"?: string,"price_max"?: number | null,"price_min"?: number | null,"published_at"?: string | null,"review"?: string,"review_note"?: string | null,"sample_available"?: boolean,"status"?: string,"submitted_at"?: string | null,"supplier_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "category_id"?: string,"created_at"?: string,"currency_code"?: string | null,"hidden_at"?: string | null,"hidden_reason"?: string | null,"id"?: string,"lead_time_max_days"?: number | null,"lead_time_min_days"?: number | null,"moq"?: number | null,"moq_unit"?: string,"price_max"?: number | null,"price_min"?: number | null,"published_at"?: string | null,"review"?: string,"review_note"?: string | null,"sample_available"?: boolean,"status"?: string,"submitted_at"?: string | null,"supplier_id"?: string,"updated_at"?: string
+                    "category_id"?: string,"created_at"?: string,"currency_code"?: string | null,"delivery_max_days"?: number | null,"delivery_min_days"?: number | null,"hidden_at"?: string | null,"hidden_reason"?: string | null,"id"?: string,"lead_time_max_days"?: number | null,"lead_time_min_days"?: number | null,"moq"?: number | null,"moq_unit"?: string,"price_max"?: number | null,"price_min"?: number | null,"published_at"?: string | null,"review"?: string,"review_note"?: string | null,"sample_available"?: boolean,"status"?: string,"submitted_at"?: string | null,"supplier_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1515,7 +1515,7 @@ isOneToOne: false
 { Args: { "p_currency": string,"p_free_days": number,"p_grace_days": number,"p_instructions": Json,"p_price": number }; Returns: undefined
                            },
 "save_product":
-{ Args: { "p_category": string,"p_currency": string,"p_descriptions": Json,"p_lead_max": number,"p_lead_min": number,"p_moq": number,"p_names": Json,"p_options": (string)[],"p_price_max": number,"p_price_min": number,"p_product": string,"p_samples": boolean,"p_supplier": string,"p_unit": string }; Returns: string
+{ Args: { "p_category": string,"p_currency": string,"p_delivery_max"?: number,"p_delivery_min"?: number,"p_descriptions": Json,"p_lead_max": number,"p_lead_min": number,"p_moq": number,"p_names": Json,"p_options": (string)[],"p_price_max": number,"p_price_min": number,"p_product": string,"p_samples": boolean,"p_supplier": string,"p_unit": string }; Returns: string
                            },
 "save_supplier_about":
 { Args: { "p_about": Json,"p_supplier": string }; Returns: undefined

@@ -28,8 +28,12 @@ async function remove() {
     const files = must(await db.storage.from(bucket).list(folder));
     if (files.length) must(await db.storage.from(bucket).remove(files.map((f) => `${folder}/${f.name}`)));
   }
-  must(await db.from("conversations").delete().in("buyer_id", people));
-  must(await db.from("conversations").delete().in("supplier_id", companies));
+  // The database refuses to delete a conversation that still has messages.
+  for (const [column, ids] of [["buyer_id", people], ["supplier_id", companies]]) {
+    const talks = must(await db.from("conversations").select("id").in(column, ids)).map((c) => c.id);
+    must(await db.from("messages").delete().in("conversation_id", talks));
+    must(await db.from("conversations").delete().in("id", talks));
+  }
   for (const { id } of must(await db.from("suppliers").select("id").eq("is_demo", true))) {
     for (const bucket of ["supplier-photos", "supplier-documents", "product-photos"]) {
       const files = must(await db.storage.from(bucket).list(id));
@@ -104,7 +108,7 @@ async function add() {
       const status = p.status ?? "live", live = status !== "draft";
       const { id: product } = must(await db.from("products").insert({
         supplier_id: supplier, category_id: categories[p.category], moq: p.moq, moq_unit: "piece", price_min: p.price?.[0] ?? null, price_max: p.price?.[1] ?? null, currency_code: p.price ? p.currency ?? "EGP" : null,
-        lead_time_min_days: p.lead?.[0] ?? null, lead_time_max_days: p.lead?.[1] ?? null, sample_available: p.samples ?? true, status: "draft", review: live ? "approved" : p.review ?? "none", submitted_at: p.review ? day(-1) : null, published_at: live ? day(-19 + made++ / 10) : null,
+        lead_time_min_days: p.lead?.[0] ?? null, lead_time_max_days: p.lead?.[1] ?? null, delivery_min_days: p.lead ? 2 : null, delivery_max_days: p.lead ? 5 : null, sample_available: p.samples ?? true, status: "draft", review: live ? "approved" : p.review ?? "none", submitted_at: p.review ? day(-1) : null, published_at: live ? day(-19 + made++ / 10) : null,
       }).select("id").single());
       must(await db.from("product_texts").insert(["en", "ar"].filter((l) => p[l]).map((l) => ({ product_id: product, locale: l, name: p[l][0], description: p[l][1] }))));
       if (live) must(await db.from("products").update({ status }).eq("id", product)); // the database wants a name first

@@ -27,6 +27,15 @@ test("a supplier publishes, an admin approves and starts a plan, buyers find it 
   const input = s.locator('input[data-target="product"]');
   await input.setInputFiles([{ name: "front.jpg", mimeType: "image/jpeg", buffer: await picture() }]);
   await expect(s.getByText(t.products.mainPhoto)).toBeVisible();
+  // Delivery alone would look like the whole time, so the lead time is asked for.
+  const days = (group: string) => s.getByRole("group", { name: group });
+  await days(t.products.deliveryTitle).getByLabel(t.products.priceMin).fill("3");
+  await days(t.products.deliveryTitle).getByLabel(t.products.priceMax).fill("٥");
+  await s.getByRole("button", { name: t.products.sendReview }).click();
+  await expect(s.getByText(t.validation.leadFirst)).toBeVisible();
+  await expect(days(t.products.deliveryTitle).getByLabel(t.products.priceMax)).toHaveValue("٥");
+  await days(t.products.leadTitle).getByLabel(t.products.priceMin).fill("14");
+  await days(t.products.leadTitle).getByLabel(t.products.priceMax).fill("21");
   await s.getByRole("button", { name: t.products.sendReview }).click();
   await expect(s.getByText(t.products.waitingNote)).toBeVisible();
 
@@ -64,6 +73,7 @@ test("a supplier publishes, an admin approves and starts a plan, buyers find it 
   await b.getByLabel(t.auth.password, { exact: true }).fill("correct horse 9");
   await b.getByRole("button", { name: t.auth.signIn }).click();
   await expect(b).toHaveURL(`/en/products/${id}`);
+  await expect(b.getByText("17–26")).toBeVisible(); // 14–21 days to make and 3–5 to deliver
   await b.getByRole("button", { name: t.catalog.saveProduct }).click();
   await expect(b.getByRole("button", { name: t.catalog.savedButton })).toBeVisible();
   await b.goto("/en/saved?view=products");

@@ -55,7 +55,7 @@ export default async function Page({ params }: PageProps<"/[locale]/admin/produc
             [t("supplier"), <Link key="s" className="link" href={`/admin/suppliers/${x.supplier_id}`}><bdi lang={supplier?.lang}>{supplier?.text ?? t("noName")}</bdi></Link>],
             [t("sentOn"), x.submitted_at && <DateText value={x.submitted_at} />], [p("nameEn"), text("en")?.name && <bdi lang="en">{text("en")!.name}</bdi>], [p("nameAr"), text("ar")?.name && <bdi lang="ar">{text("ar")!.name}</bdi>],
             [p("category"), label(x.categories.names, locale)], [p("moq"), x.moq && <>{num(x.moq.toLocaleString("en"))} {label(x.units?.names, locale)}</>],
-            [p("priceTitle"), x.price_min && x.currency_code ? num(priceText(x.price_min, x.price_max, x.currency_code)) : a("askSupplier")], [p("leadTitle"), x.lead_time_min_days && num(rangeText(x.lead_time_min_days, x.lead_time_max_days))],
+            [p("priceTitle"), x.price_min && x.currency_code ? num(priceText(x.price_min, x.price_max, x.currency_code)) : a("askSupplier")], [p("leadTitle"), x.lead_time_min_days && num(rangeText(x.lead_time_min_days, x.lead_time_max_days))], [p("deliveryTitle"), x.delivery_min_days && num(rangeText(x.delivery_min_days, x.delivery_max_days))],
             [p("options"), x.product_customisations.map((o) => label(o.customisation_options.names, locale)).join(a("comma"))], [p("samples"), x.sample_available ? t("yes") : t("no")],
             [p("descriptionEn"), text("en")?.description && <bdi key="e" lang="en">{text("en")!.description}</bdi>], [p("descriptionAr"), text("ar")?.description && <bdi key="d" lang="ar">{text("ar")!.description}</bdi>],
           ]} />

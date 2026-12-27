@@ -49,7 +49,7 @@ languages, countries, cities, currencies, categories. Names are stored per langu
 After approval, legal name, factory address, track and documents change only through `save_supplier_details()` and `add_supplier_document()`. They open one change request; the live record stays as it is until `review_supplier_change()` approves it. Approval stores the last check date, an optional re-check date and a log entry. A re-check date that passes does not hide anyone: it reminds the admin (B).
 
 ## Products
-- **products** (A, screens in C): MOQ, unit, price range, currency, lead time, samples, status. MOQ is required outside draft.
+- **products** (A, screens in C): MOQ, unit, price range, currency, lead time (making the MOQ), delivery time (optional, to a buyer in the supplier's country, only together with a lead time; the product page adds both up), samples, status. MOQ is required outside draft.
 - **product_texts** (A): one row per product and language. `product_text(product, language)` falls back for name and description separately and says which language each came from.
 - **products.review** (C): none, waiting, approved, refused. Nothing leaves draft without approval; a constraint enforces it. `hidden_at` with a reason is the admin's switch.
 - **product_photos**, **product_customisations**, **customisation_options** (C). Photos are in a private bucket, up to 8 per product.

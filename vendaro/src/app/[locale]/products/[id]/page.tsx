@@ -43,7 +43,7 @@ export default async function Page({ params }: PageProps<"/[locale]/products/[id
           <aside className="stack">
             <div className="action-card">
               {!p.takingOrders && <Banner kind="info">{t("notTakingBody")}</Banner>}
-              <ProductSpecs p={p} reply={s.replyMinutes} />
+              <ProductSpecs p={p} reply={s.replyMinutes} delivery={{ min: p.deliveryMin, max: p.deliveryMax, country: s.country }} />
               <MessageAction s={s} p={p} saved={saved.has(p.id)} />
               <p className="text-body-sm is-secondary">{t("sampleAdvice")}</p>
             </div>

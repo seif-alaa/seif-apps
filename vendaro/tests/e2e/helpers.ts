@@ -111,7 +111,7 @@ export async function shop(email: string, over: object = {}) {
   const word = `Zq${randomBytes(4).toString("hex").replace(/\d/g, (d) => "ghijklmnop"[Number(d)]!)}`, { supplier } = await company(email, "approved");
   ok(await service.from("supplier_subscriptions").insert({ supplier_id: supplier, status: "active", current_period_end: new Date(Date.now() + 9e8).toISOString() }).select());
   const category = ok(await service.from("categories").select("id").eq("slug", "caps").single()).id;
-  const product = ok(await service.from("products").insert({ supplier_id: supplier, category_id: category, moq: 1200, moq_unit: "piece", price_min: 4.2, price_max: 5.1, currency_code: "USD", lead_time_min_days: 14, lead_time_max_days: 21, sample_available: true, status: "draft" }).select("id").single()).id as string;
+  const product = ok(await service.from("products").insert({ supplier_id: supplier, category_id: category, moq: 1200, moq_unit: "piece", price_min: 4.2, price_max: 5.1, currency_code: "USD", lead_time_min_days: 14, lead_time_max_days: 21, delivery_min_days: 3, delivery_max_days: 5, sample_available: true, status: "draft" }).select("id").single()).id as string;
   ok(await service.from("product_texts").insert([{ product_id: product, locale: "en", name: `${word} cap`, description: "Cotton twill with a curved peak." }, { product_id: product, locale: "ar", name: `كاب ${word}`, description: "قطن تويل بحافة منحنية." }]).select());
   ok(await service.from("products").update({ status: "live", review: "approved", published_at: new Date().toISOString(), ...over }).eq("id", product).select());
   return { supplier, product, word };

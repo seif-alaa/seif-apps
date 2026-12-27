@@ -8,7 +8,7 @@ import { db } from "@/lib/supabase";
 import { CheckField, CheckGroup, Field, Form, SelectField, TextArea } from "./form";
 
 export type ProductValues = {
-  id: string; category_id: string; moq: number | null; moq_unit: string; price_min: number | null; price_max: number | null; currency_code: string | null; lead_time_min_days: number | null; lead_time_max_days: number | null; sample_available: boolean;
+  id: string; category_id: string; moq: number | null; moq_unit: string; price_min: number | null; price_max: number | null; currency_code: string | null; lead_time_min_days: number | null; lead_time_max_days: number | null; delivery_min_days: number | null; delivery_max_days: number | null; sample_available: boolean;
   product_texts: { locale: string; name: string | null; description: string | null }[]; product_customisations: { option_code: string }[];
 };
 const number = { inputMode: "numeric", autoComplete: "off", dir: "ltr" } as const;
@@ -37,7 +37,13 @@ export async function ProductForm({ product: p, unit, children }: { product?: Pr
       </fieldset>
       <fieldset className="group">
         <legend className="text-label">{t("leadTitle")}</legend>
+        <p className="text-body-sm is-secondary">{t("leadHelp")}</p>
         <div className="pair"><Field name="leadMin" label={t("priceMin")} {...number} initial={n(p?.lead_time_min_days)} /><Field name="leadMax" label={t("priceMax")} {...number} initial={n(p?.lead_time_max_days)} /></div>
+      </fieldset>
+      <fieldset className="group">
+        <legend className="text-label">{t("deliveryTitle")}</legend>
+        <p className="text-body-sm is-secondary">{t("deliveryHelp")}</p>
+        <div className="pair"><Field name="deliveryMin" label={t("priceMin")} {...number} initial={n(p?.delivery_min_days)} /><Field name="deliveryMax" label={t("priceMax")} {...number} initial={n(p?.delivery_max_days)} /></div>
       </fieldset>
       <TextArea name="descriptionEn" label={t("descriptionEn")} maxLength={6000} initial={text("en")?.description ?? ""} />
       <TextArea name="descriptionAr" label={t("descriptionAr")} maxLength={6000} initial={text("ar")?.description ?? ""} />

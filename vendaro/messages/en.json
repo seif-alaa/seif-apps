@@ -169,7 +169,8 @@
     "reference": "Use up to 120 characters.",
     "months": "Enter months from 1 to 24.",
     "freeDays": "Enter days from 0 to 730.",
-    "graceDays": "Enter days from 0 to 60."
+    "graceDays": "Enter days from 0 to 60.",
+    "leadFirst": "Add the lead time too, so buyers see the full time."
   },
   "errors": {
     "fields": "Some answers need a change. Everything else is still here.",
@@ -829,7 +830,10 @@
     "replyUnder": "under 1 h",
     "replyHours": "{n, plural, other {# h}}",
     "replyDays": "{n, plural, one {# day} other {# days}}",
-    "tellUs": "Tell us what you need"
+    "tellUs": "Tell us what you need",
+    "expected": "Expected delivery for <moq></moq> {unit}",
+    "expectedPartsIn": "<lead></lead> days to make, <delivery></delivery> to deliver in {country}. Confirm with the supplier.",
+    "expectedParts": "<lead></lead> days to make, <delivery></delivery> to deliver. Confirm with the supplier."
   },
   "filters": {
     "title": "Filters",
@@ -947,7 +951,10 @@
     "show": "Show",
     "hide": "Hide",
     "shown": "Shown",
-    "photoN": "Photo {n}"
+    "photoN": "Photo {n}",
+    "leadHelp": "How long it takes to make your MOQ.",
+    "deliveryTitle": "Delivery time in days",
+    "deliveryHelp": "Optional. From you to a buyer in your country, once the order is made. Buyers see both times added up for your MOQ."
   },
   "sendErrors": {
     "offline": "You are offline. Try again when you have a connection.",

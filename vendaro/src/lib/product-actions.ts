@@ -24,7 +24,7 @@ export async function saveProduct(_: FormState, form: FormData): Promise<FormSta
   const supabase = await db();
   const saved = await supabase.rpc("save_product", {
     p_supplier: supplier, p_product: maybe(isId(id) ? id : null), p_names: { en: v.nameEn, ar: v.nameAr }, p_descriptions: { en: v.descriptionEn, ar: v.descriptionAr }, p_category: v.category,
-    p_moq: maybe(v.moq), p_unit: v.unit, p_price_min: maybe(v.priceMin), p_price_max: maybe(v.priceMax), p_currency: v.currency, p_lead_min: maybe(v.leadMin), p_lead_max: maybe(v.leadMax), p_samples: values.samples === "on", p_options: options,
+    p_moq: maybe(v.moq), p_unit: v.unit, p_price_min: maybe(v.priceMin), p_price_max: maybe(v.priceMax), p_currency: v.currency, p_lead_min: maybe(v.leadMin), p_lead_max: maybe(v.leadMax), p_samples: values.samples === "on", p_options: options, p_delivery_min: maybe(v.deliveryMin) ?? undefined, p_delivery_max: maybe(v.deliveryMax) ?? undefined,
   });
   const failed = (error: { message: string }): FormState => ({ ...dbFailed("save product", error), ...(error.message === "moq_required" ? { fields: { moq: "moqRequired" } } : {}), values });
   if (saved.error) return failed(saved.error);

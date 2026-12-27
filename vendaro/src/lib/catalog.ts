@@ -16,7 +16,7 @@ export type SupplierCardData = {
   photo: string | null; products: number; moqMin: number | null; moqMax: number | null; unit: string | null; leadMin: number | null; leadMax: number | null; replyMinutes: number | null;
 };
 export type SupplierPageData = SupplierCardData & { about: string | null; aboutLocale: string | null; interviewOn: string; qualityOn: string; lastCheckedOn: string | null; photos: string[] };
-export type ProductPageData = ProductCardData & { description: string | null; descriptionLocale: string | null; samples: boolean; category: string; categorySlug: string; options: string[]; photos: string[]; maker: SupplierPageData };
+export type ProductPageData = ProductCardData & { description: string | null; descriptionLocale: string | null; samples: boolean; deliveryMin: number | null; deliveryMax: number | null; category: string; categorySlug: string; options: string[]; photos: string[]; maker: SupplierPageData };
 type Counts = Record<string, number>;
 type Found<T> = { total: number; similar: boolean; items: T[]; category: Counts; made: Counts; city: Counts; lead?: Counts; without: Partial<Record<FilterGroup, number>> };
 
