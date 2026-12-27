@@ -190,3 +190,17 @@ test("the public API refuses what the site refuses", async ({ request, account }
   const { count } = await service.from("admins").select("*", { count: "exact", head: true }).eq("user_id", user.id);
   expect(count).toBe(0);
 });
+
+test("a mistake shown while the button is pressed does not lose the click", async ({ page }) => {
+  await page.goto("/en/sign-in");
+  await page.getByLabel(texts.en.auth.email).fill("not an email");
+  const button = page.getByRole("main").getByRole("button", { name: texts.en.auth.signIn });
+  await button.scrollIntoViewIfNeeded();
+  const box = (await button.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + 2); // its top edge, which moves away first
+  await page.mouse.down();
+  await page.waitForTimeout(150);
+  expect((await button.boundingBox())!.y).toBe(box.y);
+  await page.mouse.up();
+  await expect(page.getByText(texts.en.errors.fields)).toBeVisible();
+});

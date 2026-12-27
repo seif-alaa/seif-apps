@@ -8,9 +8,9 @@ export function paging(value: string | string[] | undefined) {
   const page = Math.min(10_000, Math.max(1, Number.parseInt(String(value), 10) || 1));
   return { page, from: (page - 1) * pageSize, to: page * pageSize - 1 };
 }
-export function Pager({ path, query, page, total }: { path: string; query?: Record<string, string>; page: number; total: number }) {
+export function Pager({ path, query, page, total, size = pageSize }: { path: string; query?: Record<string, string>; page: number; total: number; size?: number }) {
   const t = useTranslations("common"), a = useTranslations("admin");
-  const pages = Math.ceil(total / pageSize);
+  const pages = Math.ceil(total / size);
   if (pages < 2) return null;
   const to = (n: number, text: string) => <Link className="btn btn--secondary btn--sm" href={{ pathname: path, query: { ...query, page: n } }}>{text}</Link>;
   return <nav className="row" aria-label={a("pageOf", { page, pages })}>{page > 1 && to(page - 1, t("previous"))}<span className="text-body-sm">{a("pageOf", { page, pages })}</span>{page < pages && to(page + 1, t("next"))}</nav>;

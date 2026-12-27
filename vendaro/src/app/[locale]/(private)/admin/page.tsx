@@ -16,17 +16,18 @@ export default async function Page() {
   await requireSession("admin", "/admin");
   const supabase = await db();
   const head = { count: "exact", head: true } as const;
-  const [t, n, stages, changes, deletions, rechecks] = await Promise.all([
+  const [t, n, stages, changes, deletions, rechecks, products, empty] = await Promise.all([
     getTranslations("admin"), getTranslations("nav"), supabase.from("application_stage_counts").select("status, total"),
     supabase.from("supplier_change_requests").select("id", head).eq("status", "pending"),
     supabase.from("account_deletion_requests").select("id", head).eq("status", "pending"),
     supabase.from("supplier_state").select("supplier_id", head).not("approved_at", "is", null).lte("recheck_on", isoDay()),
+    supabase.from("products").select("id", head).eq("review", "waiting"), supabase.rpc("searches_without_results", { p_days: 30 }),
   ]);
-  const error = stages.error ?? changes.error ?? deletions.error ?? rechecks.error;
+  const error = stages.error ?? changes.error ?? deletions.error ?? rechecks.error ?? products.error ?? empty.error;
   if (error) throw error;
   const count = (status: string) => stages.data!.find((s) => s.status === status)?.total ?? 0;
   const waiting = [
-    [t("newApplications"), count("applied"), "/admin/applications?stage=applied"], [t("changesWaiting"), changes.count ?? 0, "/admin/changes"],
+    [t("newApplications"), count("applied"), "/admin/applications?stage=applied"], [t("productsWaiting"), products.count ?? 0, "/admin/products?status=waiting"], [t("changesWaiting"), changes.count ?? 0, "/admin/changes"],
     [t("rechecksDue"), rechecks.count ?? 0, "/admin/suppliers?status=recheck"], [n("accounts"), deletions.count ?? 0, "/admin/accounts"],
   ] as const;
   return (
@@ -44,6 +45,12 @@ export default async function Page() {
           ))}
         </Table>
       </section>
+      {empty.data!.length > 0 && (
+        <section className="stack limit">
+          <h2 className="text-h3">{t("noResultSearches")}</h2>
+          <Table label={t("noResultSearches")} head={[t("searched"), t("times")]}>{empty.data!.map((r) => <tr key={r.query}><td><bdi>{r.query}</bdi></td><td>{r.times}</td></tr>)}</Table>
+        </section>
+      )}
     </Dashboard>
   );
 }

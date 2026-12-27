@@ -3,10 +3,11 @@ import { company, expect, openSlot, picture, service, signIn, test, texts } from
 const t = texts.en;
 test("a supplier applies, answers, is interviewed, checked and approved, then changes a detail", async ({ browser, account }) => {
   test.setTimeout(120_000);
+  const name = `Delta Caps ${Date.now().toString(36)}${Math.floor(Math.random() * 1e6)}`; // copies of this test may run together
   const [owner, boss] = [await account(), await account({ admin: true })];
   const [s, a] = await Promise.all([browser.newPage(), browser.newPage()]);
   await signIn(s, owner, "/en/supplier/sign-in");
-  await s.getByLabel(t.supplier.company).fill("Delta Caps");
+  await s.getByLabel(t.supplier.company).fill(name);
   await s.getByRole("button", { name: t.supplier.startButton }).click();
   await s.getByRole("link", { name: t.application.continue }).click();
   await expect(s.getByRole("button", { name: t.application.send })).toHaveCount(0);
@@ -19,6 +20,7 @@ test("a supplier applies, answers, is interviewed, checked and approved, then ch
   await s.getByLabel("Email", { exact: true }).fill("not an email");
   await s.getByLabel("Phone", { exact: true }).fill("٠١٠٠ ٠٠٠ ٠٠٠٠");
   await s.getByRole("button", { name: t.application.saveBack }).click();
+  await expect(s.getByText(t.errors.fields)).toBeVisible(); // the answer from the server
   await expect(s.getByText(t.validation.email)).toBeVisible();
   await expect(s.getByLabel(t.application.track)).toHaveValue("own_factory"); // choices survive a failed save
   await s.getByLabel("Email", { exact: true }).fill("omar@delta.test");
@@ -67,7 +69,7 @@ test("a supplier applies, answers, is interviewed, checked and approved, then ch
   for (const f of files) expect((await other.request.get(f)).status()).toBe(404);
 
   await signIn(a, boss, "/en/admin/sign-in");
-  const { data: row } = await service.from("supplier_texts").select("supplier_id, suppliers(applications(id))").eq("display_name", "Delta Caps").order("supplier_id").limit(1).single();
+  const { data: row } = await service.from("supplier_texts").select("supplier_id, suppliers(applications(id))").eq("display_name", name).order("supplier_id").limit(1).single();
   const id = (row as unknown as { suppliers: { applications: { id: string }[] } }).suppliers.applications[0]!.id;
   await expect(a.getByRole("heading", { level: 1 })).toHaveText("Admin");
   await a.goto(`/en/admin/applications/${id}`);
@@ -87,10 +89,12 @@ test("a supplier applies, answers, is interviewed, checked and approved, then ch
   await expect(a.getByText("Answer: Nasr City")).toBeVisible();
   await a.getByRole("button", { name: t.admin.invite, exact: true }).click();
   await expect(a.getByText(t.admin.notBooked)).toBeVisible();
-  await openSlot(boss, 60 * 24 * 30);
+  const slotAt = 60 * 24 * (30 + Math.floor(Math.random() * 3000)) + Math.floor(Math.random() * 1440); // a day of its own
+  await openSlot(boss, slotAt);
+  const day = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", day: "2-digit", month: "2-digit", year: "numeric" }).format(Date.now() + slotAt * 60_000);
   await s.goto("/en/supplier/interview");
   await expect(s.getByRole("button", { name: t.interview.book })).toBeDisabled();
-  await s.locator(".chip").first().click();
+  await s.getByRole("group", { name: day }).locator(".chip").first().click();
   await s.getByRole("button", { name: t.interview.book }).click();
   await expect(s.getByRole("heading", { name: t.supplier.bookedTitle })).toBeVisible();
 

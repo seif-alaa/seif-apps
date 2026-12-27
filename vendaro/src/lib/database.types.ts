@@ -115,14 +115,14 @@ isOneToOne: false
                   ]
                 },"categories": {
                   Row: {
-                    "field_schema": NonNullable<Json>,"id": string,"is_active": boolean,"names": NonNullable<Json>,"parent_id": string | null,"slug": string,"sort_order": number
+                    "field_schema": NonNullable<Json>,"id": string,"is_active": boolean,"names": NonNullable<Json>,"parent_id": string | null,"search_terms": string,"slug": string,"sort_order": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "field_schema"?: NonNullable<Json>,"id"?: string,"is_active"?: boolean,"names": NonNullable<Json>,"parent_id"?: string | null,"slug": string,"sort_order"?: number
+                    "field_schema"?: NonNullable<Json>,"id"?: string,"is_active"?: boolean,"names": NonNullable<Json>,"parent_id"?: string | null,"search_terms"?: string,"slug": string,"sort_order"?: number
                   }
                   Update: {
-                    "field_schema"?: NonNullable<Json>,"id"?: string,"is_active"?: boolean,"names"?: NonNullable<Json>,"parent_id"?: string | null,"slug"?: string,"sort_order"?: number
+                    "field_schema"?: NonNullable<Json>,"id"?: string,"is_active"?: boolean,"names"?: NonNullable<Json>,"parent_id"?: string | null,"search_terms"?: string,"slug"?: string,"sort_order"?: number
                   }
                   Relationships: [
                     {
@@ -203,6 +203,20 @@ isOneToOne: false
                   }
                   Update: {
                     "code"?: string,"is_active"?: boolean,"names"?: NonNullable<Json>
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"customisation_options": {
+                  Row: {
+                    "code": string,"names": NonNullable<Json>,"sort_order": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code": string,"names": NonNullable<Json>,"sort_order"?: number
+                  }
+                  Update: {
+                    "code"?: string,"names"?: NonNullable<Json>,"sort_order"?: number
                   }
                   Relationships: [
                     
@@ -327,6 +341,52 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"product_customisations": {
+                  Row: {
+                    "option_code": string,"product_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "option_code": string,"product_id": string
+                  }
+                  Update: {
+                    "option_code"?: string,"product_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "product_customisations_option_code_fkey"
+      columns: ["option_code"]
+isOneToOne: false
+      referencedRelation: "customisation_options"
+      referencedColumns: ["code"]
+    },{
+      foreignKeyName: "product_customisations_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"product_photos": {
+                  Row: {
+                    "id": string,"position": number,"product_id": string,"storage_path": string,"uploaded_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"position"?: number,"product_id": string,"storage_path": string,"uploaded_at"?: string
+                  }
+                  Update: {
+                    "id"?: string,"position"?: number,"product_id"?: string,"storage_path"?: string,"uploaded_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "product_photos_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"product_texts": {
                   Row: {
                     "description": string | null,"locale": string,"name": string | null,"product_id": string
@@ -353,16 +413,36 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"products": {
+                },"product_views": {
                   Row: {
-                    "category_id": string,"created_at": string,"currency_code": string | null,"id": string,"lead_time_max_days": number | null,"lead_time_min_days": number | null,"moq": number | null,"moq_unit": string,"price_max": number | null,"price_min": number | null,"sample_available": boolean,"status": string,"supplier_id": string,"updated_at": string
+                    "day": string,"product_id": string,"views": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "category_id": string,"created_at"?: string,"currency_code"?: string | null,"id"?: string,"lead_time_max_days"?: number | null,"lead_time_min_days"?: number | null,"moq"?: number | null,"moq_unit"?: string,"price_max"?: number | null,"price_min"?: number | null,"sample_available"?: boolean,"status"?: string,"supplier_id": string,"updated_at"?: string
+                    "day"?: string,"product_id": string,"views"?: number
                   }
                   Update: {
-                    "category_id"?: string,"created_at"?: string,"currency_code"?: string | null,"id"?: string,"lead_time_max_days"?: number | null,"lead_time_min_days"?: number | null,"moq"?: number | null,"moq_unit"?: string,"price_max"?: number | null,"price_min"?: number | null,"sample_available"?: boolean,"status"?: string,"supplier_id"?: string,"updated_at"?: string
+                    "day"?: string,"product_id"?: string,"views"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "product_views_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"products": {
+                  Row: {
+                    "category_id": string,"created_at": string,"currency_code": string | null,"hidden_at": string | null,"hidden_reason": string | null,"id": string,"lead_time_max_days": number | null,"lead_time_min_days": number | null,"moq": number | null,"moq_unit": string,"price_max": number | null,"price_min": number | null,"published_at": string | null,"review": string,"review_note": string | null,"sample_available": boolean,"status": string,"submitted_at": string | null,"supplier_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category_id": string,"created_at"?: string,"currency_code"?: string | null,"hidden_at"?: string | null,"hidden_reason"?: string | null,"id"?: string,"lead_time_max_days"?: number | null,"lead_time_min_days"?: number | null,"moq"?: number | null,"moq_unit"?: string,"price_max"?: number | null,"price_min"?: number | null,"published_at"?: string | null,"review"?: string,"review_note"?: string | null,"sample_available"?: boolean,"status"?: string,"submitted_at"?: string | null,"supplier_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "category_id"?: string,"created_at"?: string,"currency_code"?: string | null,"hidden_at"?: string | null,"hidden_reason"?: string | null,"id"?: string,"lead_time_max_days"?: number | null,"lead_time_min_days"?: number | null,"moq"?: number | null,"moq_unit"?: string,"price_max"?: number | null,"price_min"?: number | null,"published_at"?: string | null,"review"?: string,"review_note"?: string | null,"sample_available"?: boolean,"status"?: string,"submitted_at"?: string | null,"supplier_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -424,6 +504,78 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"saved_products": {
+                  Row: {
+                    "created_at": string,"product_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"product_id": string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"product_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "saved_products_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "saved_products_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"saved_suppliers": {
+                  Row: {
+                    "created_at": string,"supplier_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"supplier_id": string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"supplier_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "saved_suppliers_supplier_id_fkey"
+      columns: ["supplier_id"]
+isOneToOne: false
+      referencedRelation: "suppliers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "saved_suppliers_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"search_events": {
+                  Row: {
+                    "created_at": string,"id": number,"locale": string,"query": string,"results": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: never,"locale": string,"query": string,"results": number
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: never,"locale"?: string,"query"?: string,"results"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "search_events_locale_fkey"
+      columns: ["locale"]
+isOneToOne: false
+      referencedRelation: "languages"
+      referencedColumns: ["code"]
+    }
                   ]
                 },"sourcing_request_matches": {
                   Row: {
@@ -583,14 +735,14 @@ isOneToOne: false
                   ]
                 },"supplier_photos": {
                   Row: {
-                    "id": string,"kind": string,"storage_path": string,"supplier_id": string,"uploaded_at": string
+                    "id": string,"kind": string,"on_profile": boolean,"storage_path": string,"supplier_id": string,"uploaded_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "id"?: string,"kind": string,"storage_path": string,"supplier_id": string,"uploaded_at"?: string
+                    "id"?: string,"kind": string,"on_profile"?: boolean,"storage_path": string,"supplier_id": string,"uploaded_at"?: string
                   }
                   Update: {
-                    "id"?: string,"kind"?: string,"storage_path"?: string,"supplier_id"?: string,"uploaded_at"?: string
+                    "id"?: string,"kind"?: string,"on_profile"?: boolean,"storage_path"?: string,"supplier_id"?: string,"uploaded_at"?: string
                   }
                   Relationships: [
                     {
@@ -767,14 +919,14 @@ isOneToOne: false
                   ]
                 },"units": {
                   Row: {
-                    "code": string,"names": NonNullable<Json>,"sort_order": number
+                    "code": string,"names": NonNullable<Json>,"singular": NonNullable<Json>,"sort_order": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "code": string,"names": NonNullable<Json>,"sort_order"?: number
+                    "code": string,"names": NonNullable<Json>,"singular": NonNullable<Json>,"sort_order"?: number
                   }
                   Update: {
-                    "code"?: string,"names"?: NonNullable<Json>,"sort_order"?: number
+                    "code"?: string,"names"?: NonNullable<Json>,"singular"?: NonNullable<Json>,"sort_order"?: number
                   }
                   Relationships: [
                     
@@ -806,6 +958,12 @@ isOneToOne: false
                            },
 "add_application_note":
 { Args: { "p_application": string,"p_body": string }; Returns: undefined
+                           },
+"add_product_photo":
+{ Args: { "p_path": string,"p_product": string }; Returns: string
+                           },
+"add_profile_photo":
+{ Args: { "p_path": string,"p_supplier": string }; Returns: string
                            },
 "add_supplier_document":
 { Args: { "p_kind": string,"p_path": string,"p_supplier": string }; Returns: string
@@ -841,11 +999,23 @@ isOneToOne: false
               "buyer_company": string,"buyer_name": string,"supplier_access": string,"supplier_name": string
             }[]
                            },
+"count_product_view":
+{ Args: { "p_product": string }; Returns: undefined
+                           },
 "create_supplier_company":
 { Args: { "p_display_name": string,"p_locale": string }; Returns: string
                            },
+"delete_product":
+{ Args: { "p_product": string }; Returns: (string)[]
+                           },
+"end_supplier_plan":
+{ Args: { "p_supplier": string }; Returns: undefined
+                           },
 "has_accepted_terms":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"hide_product":
+{ Args: { "p_product": string,"p_reason": string }; Returns: undefined
                            },
 "hit_rate_limit":
 { Args: { "p_key": string,"p_max": number,"p_window_seconds": number }; Returns: boolean
@@ -853,14 +1023,23 @@ isOneToOne: false
 "invite_to_interview":
 { Args: { "p_application": string }; Returns: undefined
                            },
+"make_main_photo":
+{ Args: { "p_photo": string }; Returns: undefined
+                           },
 "match_sourcing_request":
 { Args: { "p_request": string,"p_supplier": string }; Returns: undefined
+                           },
+"my_saved":
+{ Args: { "p_locale": string }; Returns: Json
                            },
 "open_interview_slots":
 { Args: { "p_count": number,"p_day": string,"p_method": string,"p_minutes": number,"p_place": string,"p_time": string,"p_zone": string }; Returns: number
                            },
 "pass_check":
 { Args: { "p_application": string,"p_check": string,"p_checked_on": string,"p_note": string }; Returns: undefined
+                           },
+"product_page":
+{ Args: { "p_locale": string,"p_product": string }; Returns: Json
                            },
 "product_text":
 { Args: { "p_locale": string,"p_product": string }; Returns: {
@@ -876,6 +1055,12 @@ isOneToOne: false
 "reject_application":
 { Args: { "p_application": string,"p_reapply_on": string,"p_reason": string }; Returns: undefined
                            },
+"remove_product_photo":
+{ Args: { "p_photo": string }; Returns: string
+                           },
+"remove_profile_photo":
+{ Args: { "p_photo": string }; Returns: string
+                           },
 "remove_supplier_file":
 { Args: { "p_id": string,"p_supplier": string,"p_type": string }; Returns: string
                            },
@@ -888,6 +1073,9 @@ isOneToOne: false
 "restore_supplier":
 { Args: { "p_supplier": string }; Returns: undefined
                            },
+"review_product":
+{ Args: { "p_approve": boolean,"p_note"?: string,"p_product": string }; Returns: undefined
+                           },
 "review_supplier_change":
 { Args: { "p_approve": boolean,"p_note"?: string,"p_recheck_on"?: string,"p_request": string }; Returns: undefined
                            },
@@ -897,8 +1085,42 @@ isOneToOne: false
 "save_application_production":
 { Args: { "p_capacity": number,"p_categories": (string)[],"p_factory_address": string,"p_lead_max": number,"p_lead_min": number,"p_machines": string,"p_makers": string,"p_moq_max": number,"p_moq_min": number,"p_sourcing_method": string,"p_supplier": string,"p_unit": string }; Returns: undefined
                            },
+"save_category":
+{ Args: { "p_active": boolean,"p_category": string,"p_names": Json,"p_parent": string,"p_slug": string,"p_sort": number,"p_terms": string }; Returns: string
+                           },
+"save_product":
+{ Args: { "p_category": string,"p_currency": string,"p_descriptions": Json,"p_lead_max": number,"p_lead_min": number,"p_moq": number,"p_names": Json,"p_options": (string)[],"p_price_max": number,"p_price_min": number,"p_product": string,"p_samples": boolean,"p_supplier": string,"p_unit": string }; Returns: string
+                           },
+"save_supplier_about":
+{ Args: { "p_about": Json,"p_supplier": string }; Returns: undefined
+                           },
 "save_supplier_details":
 { Args: { "p_factory_address"?: string,"p_legal_name"?: string,"p_supplier": string,"p_track"?: string }; Returns: string
+                           },
+"search_products":
+{ Args: { "p_category"?: string,"p_cities"?: (string)[],"p_currency"?: string,"p_lead"?: number,"p_limit"?: number,"p_locale": string,"p_made"?: (string)[],"p_moq_from"?: number,"p_moq_to"?: number,"p_offset"?: number,"p_price_from"?: number,"p_price_to"?: number,"p_query"?: string,"p_sort"?: string,"p_supplier"?: string }; Returns: Json
+                           },
+"search_suppliers":
+{ Args: { "p_category"?: string,"p_cities"?: (string)[],"p_limit"?: number,"p_locale": string,"p_made"?: (string)[],"p_offset"?: number,"p_query"?: string }; Returns: Json
+                           },
+"searches_without_results":
+{ Args: { "p_days"?: number }; Returns: {
+              "last_at": string,"query": string,"times": number
+            }[]
+                           },
+"set_product_status":
+{ Args: { "p_product": string,"p_status": string }; Returns: string
+                           },
+"set_supplier_plan":
+{ Args: { "p_kind": string,"p_supplier": string,"p_until": string,"p_zone": string }; Returns: undefined
+                           },
+"show_photo_on_profile":
+{ Args: { "p_photo": string,"p_show": boolean }; Returns: undefined
+                           },
+"sitemap_entries":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "path": string
+            }[]
                            },
 "start_conversation":
 { Args: { "p_body": string,"p_client_key"?: string,"p_product"?: string,"p_supplier": string }; Returns: string
@@ -906,8 +1128,17 @@ isOneToOne: false
 "submit_application":
 { Args: { "p_supplier": string }; Returns: undefined
                            },
+"supplier_page":
+{ Args: { "p_locale": string,"p_supplier": string }; Returns: Json
+                           },
+"supplier_visibility":
+{ Args: { "p_supplier": string }; Returns: string
+                           },
 "suspend_supplier":
 { Args: { "p_reason": string,"p_supplier": string }; Returns: undefined
+                           },
+"unhide_product":
+{ Args: { "p_product": string }; Returns: undefined
                            }
           }
           Enums: {

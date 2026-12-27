@@ -21,13 +21,15 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/supplier
 export default async function Page() {
   const { membership, id } = await requireSupplier("/supplier");
   const supabase = await db();
-  const [t, p, i, c, nav, locale, data, team] = await Promise.all([
-    getTranslations("supplier"), getTranslations("application"), getTranslations("interview"), getTranslations("common"), getTranslations("nav"), getLocale(),
+  const [t, p, i, c, nav, g, locale, data, team] = await Promise.all([
+    getTranslations("supplier"), getTranslations("application"), getTranslations("interview"), getTranslations("common"), getTranslations("nav"), getTranslations("products"), getLocale(),
     loadApplication("supplier", membership.supplier_id),
     supabase.from("supplier_members").select("user_id, role").eq("supplier_id", membership.supplier_id).order("created_at"),
   ]);
   if (team.error) throw team.error;
   if (!data) throw new Error("This company has no application.");
+  const access = data.state.approved_at && !data.state.suspended_at ? await supabase.rpc("supplier_visibility", { p_supplier: membership.supplier_id }) : null;
+  if (access?.error) throw access.error;
   const { application: a, state, openRequest, interview } = data;
   const name = pickName(data.texts, locale);
   const owner = membership.role === "owner";
@@ -40,6 +42,7 @@ export default async function Page() {
     <Dashboard area="supplier" current="/supplier">
       <h1 className="text-h1"><bdi lang={name?.lang}>{name?.text ?? nav("overview")}</bdi></h1>
       {state.suspended_at && <Banner kind="error" title={t("suspendedTitle")}><p>{t("suspendedBody")}</p><p className="prose"><bdi>{state.suspended_reason}</bdi></p></Banner>}
+      {access && access.data !== "public" && <Banner kind="warning" title={g("noPlanTitle")}>{g("noPlanBody")}</Banner>}
       <Progress data={data} />
       {openRequest && a.status !== "rejected"
         ? card(t("infoTitle"), <p className="prose"><bdi>{openRequest.message}</bdi></p>, link("/supplier/application", t("infoButton")))
@@ -51,7 +54,7 @@ export default async function Page() {
           !isPast(interview.starts_at) && <div className="row"><Link className="btn btn--secondary" href="/supplier/interview">{t("changeTime")}</Link></div>)
         : a.status === "interview" ? card(t("interviewTitle"), <p>{cancelled ? t("interviewCancelled") : t("interviewBody")}</p>, link("/supplier/interview", i("title")))
         : a.status === "quality_check" ? card(t("qualityTitle"), <p>{t("qualityBody")}</p>)
-        : a.status === "approved" ? card(t("approvedTitle"), <p>{t("approvedBody")}</p>)
+        : a.status === "approved" ? <section className="action-card limit"><h2 className="text-h3">{t("approvedTitle")}</h2><p>{t("approvedBody")}</p>{!state.suspended_at && link("/supplier/products", g("title"))}</section>
         : card(t("rejectedTitle"), <><p className="prose"><bdi>{a.rejection_reason}</bdi></p><p>{t.rich("rejectedAgain", { date: () => <DateText value={a.reapply_on!} /> })}</p></>,
           a.reapply_on! <= isoDay() && <Form action={startAgain}><Submit>{t("reapply")}</Submit></Form>)}
       <section className="panel" aria-labelledby="team">

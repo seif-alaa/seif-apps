@@ -31,6 +31,18 @@ export function Form({ action, hidden, saved, children }: { action: Action; hidd
   );
 }
 
+/** Runs now, or once the mouse or finger is up. An error line that appears during a press moves the button away and the click is lost. */
+let pressed = false;
+if (typeof window !== "undefined") {
+  window.addEventListener("pointerdown", () => { pressed = true; }, true);
+  for (const e of ["pointerup", "pointercancel"]) window.addEventListener(e, () => { pressed = false; }, true);
+}
+function afterPress(run: () => void) {
+  if (!pressed) return run();
+  const done = () => { window.removeEventListener("pointerup", done); window.removeEventListener("pointercancel", done); setTimeout(run, 50); };
+  window.addEventListener("pointerup", done); window.addEventListener("pointercancel", done);
+}
+
 function useField(name: string, initial: string, rule?: ValidationKey) {
   const { state } = useContext(FormContext);
   const t = useTranslations("validation");
@@ -42,7 +54,7 @@ function useField(name: string, initial: string, rule?: ValidationKey) {
   return {
     value, setValue, error: key ? t(key as ValidationKey) : undefined,
     onChange: (el: HTMLInputElement | HTMLTextAreaElement) => { setValue(el.value); if (key && el.validity.valid) setLocal({ after: state }); },
-    onBlur: (el: HTMLInputElement | HTMLTextAreaElement) => { if (el.value) check(el); },
+    onBlur: (el: HTMLInputElement | HTMLTextAreaElement) => { if (el.value) afterPress(() => check(el)); },
   };
 }
 
@@ -90,11 +102,11 @@ export function PasswordField({ isNew = false, replacing = false }: { isNew?: bo
   );
 }
 
-export function CheckField({ name, children }: { name: string; children: ReactNode }) {
+export function CheckField({ name, initial = false, children }: { name: string; initial?: boolean; children: ReactNode }) {
   const { state } = useContext(FormContext);
   const t = useTranslations("validation");
   const id = useId();
-  const [checked, setChecked] = useState(state.values?.[name] === "on");
+  const [checked, setChecked] = useState(state.values ? state.values[name] === "on" : initial);
   const key = checked ? undefined : state.fields?.[name];
   return (
     <div className="field">
@@ -141,10 +153,10 @@ export function CheckGroup({ name, legend, initial, options }: { name: string; l
   );
 }
 
-export function Submit({ children, kind = "primary", block = false, disabled }: { children: ReactNode; kind?: "primary" | "secondary" | "danger"; block?: boolean; disabled?: boolean }) {
+export function Submit({ children, kind = "primary", block = false, disabled, intent }: { children: ReactNode; kind?: "primary" | "secondary" | "danger"; block?: boolean; disabled?: boolean; intent?: string }) {
   const { pending } = useContext(FormContext);
   return (
-    <button type="submit" className={`btn btn--${kind}${block ? " btn--block" : ""}`} aria-busy={pending || undefined} disabled={disabled}>
+    <button type="submit" name={intent && "intent"} value={intent} className={`btn btn--${kind}${block ? " btn--block" : ""}`} aria-busy={pending || undefined} disabled={disabled}>
       {pending && <span className="spinner" aria-hidden="true" />}{children}
     </button>
   );

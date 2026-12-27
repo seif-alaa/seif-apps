@@ -26,7 +26,7 @@ languages, countries, cities, currencies, categories. Names are stored per langu
 - **supplier_subscriptions** (A, screens in E): trial, active, payment failed, cancelled, expired.
 - **supplier_change_requests, supplier_documents** (A, screens in B): see "Re-checking".
 - **applications**: one row per attempt. `draft`, `applied`, `interview`, `quality_check`, `approved`, `rejected`. Changes only through functions: owners fill in and send, admins decide. Locked once sent, except while an information request is open.
-- **supplier_categories**, **supplier_photos**: what they make, and sample or factory photos (private bucket for now).
+- **supplier_categories**, **supplier_photos**: what they make, and sample or factory photos. Private unless the owner shows one on the profile (`on_profile`).
 - **application_events**: history the supplier can read. **application_notes**: admins only, with the check date for interview and quality checks.
 - **information_requests**: "we need something from you", one open at a time.
 - **interview_slots**, **interview_bookings**: times an admin opened, one booking per slot and per application. The link or address is visible only to the supplier who booked.
@@ -48,7 +48,11 @@ After approval, legal name, factory address, track and documents change only thr
 ## Products
 - **products** (A, screens in C): MOQ, unit, price range, currency, lead time, samples, status. MOQ is required outside draft.
 - **product_texts** (A): one row per product and language. `product_text(product, language)` falls back for name and description separately and says which language each came from.
-- **photos, customisation options, search index, daily views, first-products review** (C).
+- **products.review** (C): none, waiting, approved, refused. Nothing leaves draft without approval; a constraint enforces it. `hidden_at` with a reason is the admin's switch.
+- **product_photos**, **product_customisations**, **customisation_options** (C). Photos are in a private bucket, up to 8 per product.
+- **product_views** (C): one number per product and day. Read by the supplier and admins.
+- **app.search_words** (C): normalised words of every product and supplier, kept by triggers. Private. Arabic spelling variants, plurals and `ال` are folded; the nearest spelling is used only when a word is unknown.
+- **saved_products, saved_suppliers** (C): readable by their owner only. Hidden items are counted, not shown.
 - **search_events** (C): words, language, number of results. No user is stored.
 
 ## Conversations

@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { company, expect, locales, openSlot, service, signIn, test, texts } from "./helpers";
+import { company, expect, locales, openSlot, service, shop, signIn, test, texts } from "./helpers";
 
 const sizes = { mobile: { width: 375, height: 812 }, tablet: { width: 768, height: 1024 }, desktop: { width: 1280, height: 900 } };
 const publicPages = ["", "/sign-in", "/sign-up", "/forgot-password", "/reset-password", "/check-email", "/auth/confirm", "/supplier/sign-in", "/supplier/sign-up", "/admin/sign-in", "/terms", "/privacy", "/no-such-page"];
@@ -18,8 +18,11 @@ async function inspect(page: Page, path: string | null, l: string, size: keyof t
   expect(await page.locator(".btn--primary").count(), `${where}: blue buttons`).toBeLessThanOrEqual(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${where}: sideways scroll`).toBeLessThanOrEqual(0);
   await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished))); // colours are measured once a dialog has faded in
+  // The tab bar covers whatever is scrolled under it, which is not that link being too small. It is measured in its place at the end.
+  const flat = await page.addStyleTag({ content: ".tabbar { position: static !important }" });
   const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`), where).toEqual([]);
+  await flat.evaluate((el) => (el as Element).remove());
   if (shots) await page.screenshot({ path: `${shots}/${l}_${name.replace(/[^a-z-]+/g, "_")}-${size}.png`, fullPage: path !== null });
 }
 
@@ -63,6 +66,38 @@ for (const l of locales) for (const size of Object.keys(sizes) as (keyof typeof 
       await service.from("supplier_state").update({ approved_at: "2026-12-22" }).eq("supplier_id", supplier);
       await show("approved");
       await show("change", "/supplier/verification");
+    });
+    test("catalog pages", async ({ page, account }) => {
+      const email = await account(), { supplier, product, word } = await shop(email);
+      for (const p of ["/search", "/categories", "/suppliers", "/search?q=nothingatallmatches", "/search?moqTo=1&lead=7"]) await inspect(page, p, l, size);
+      await inspect(page, `/search?q=${word}`, l, size, "found");
+      if (size !== "desktop") {
+        await page.getByRole("button", { name: texts[l].filters.title }).click();
+        await inspect(page, null, l, size, "filters-dialog");
+      }
+      await inspect(page, `/products/${product}`, l, size, "product");
+      await page.getByRole("button", { name: texts[l].badge.open }).click();
+      await inspect(page, null, l, size, "badge-dialog");
+      await inspect(page, `/suppliers/${supplier}`, l, size, "supplier");
+      await inspect(page, `/suppliers/${supplier}?view=about`, l, size, "supplier-about");
+      await signIn(page, email, `/${l}/sign-in`, l);
+      await expect(page).toHaveURL(`/${l}`);
+      await inspect(page, "/saved", l, size, "saved-empty");
+      await page.goto(`/${l}/products/${product}`);
+      await page.getByRole("button", { name: texts[l].catalog.saveProduct }).click();
+      await expect(page.getByRole("button", { name: texts[l].catalog.savedButton })).toBeVisible();
+      await inspect(page, "/saved?view=products", l, size, "saved");
+      await inspect(page, "", l, size, "home-again");
+    });
+    test("product screens", async ({ page, account }) => {
+      const email = await account({ admin: true }), { supplier, product } = await shop(email);
+      await signIn(page, email, `/${l}/sign-in`, l);
+      await expect(page).toHaveURL(`/${l}`);
+      for (const p of ["/supplier/products", "/supplier/products/new", "/supplier/profile", "/admin/products", "/admin/categories", "/admin/categories/new"]) await inspect(page, p, l, size);
+      await inspect(page, `/supplier/products/${product}`, l, size, "own-product");
+      await inspect(page, `/admin/suppliers/${supplier}`, l, size, "admin-plan");
+      await service.from("products").update({ status: "draft", review: "waiting", submitted_at: "2026-12-20" }).eq("id", product);
+      await inspect(page, `/admin/products/${product}`, l, size, "admin-product");
     });
     test("admin pages", async ({ page, account }) => {
       const [email, admin] = [await account(), await account({ admin: true })];

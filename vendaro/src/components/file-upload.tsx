@@ -9,7 +9,7 @@ type Item = { id: number; name: string; error?: FileError };
 const images = "image/jpeg,image/png,image/webp";
 
 /** Sends each chosen file at once. A failed file stays listed with its reason until it is dismissed. */
-export function FileUpload({ target, label }: { target: "sample" | "factory" | "document"; label: string }) {
+export function FileUpload({ target, label, product }: { target: "sample" | "factory" | "document" | "profile" | "product"; label: string; product?: string }) {
   const t = useTranslations("files");
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
@@ -26,6 +26,7 @@ export function FileUpload({ target, label }: { target: "sample" | "factory" | "
       if (!error) {
         const body = new FormData();
         body.set("file", file); body.set("target", target); body.set("kind", kind);
+        if (product) body.set("product", product);
         try {
           const response = await fetch("/api/supplier-files", { method: "POST", body });
           if (!response.ok) error = ((await response.json()) as { error: FileError }).error;

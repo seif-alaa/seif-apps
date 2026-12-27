@@ -1,4 +1,5 @@
 begin;
+delete from suppliers; -- demo data would change the counts; rolled back at the end
 \ir setup/helpers.psql
 select plan(17);
 select pg_temp.new_user('owner@test.dev') as owner \gset
@@ -6,7 +7,7 @@ select pg_temp.new_user('staff@test.dev') as staff \gset
 select pg_temp.new_supplier(:'owner', 'Nile Caps') as sup \gset
 insert into supplier_members values (:'sup', :'staff', 'staff');
 select id as cat from categories where slug = 'caps' \gset
-insert into products (supplier_id, category_id) values (:'sup', :'cat') returning id as p \gset
+insert into products (supplier_id, category_id, review, published_at) values (:'sup', :'cat', 'approved', now()) returning id as p \gset
 
 select throws_ok(format('update products set status = ''live'' where id = %L', :'p'), '23514', null, 'MOQ is required before publishing');
 update products set moq = 100 where id = :'p';

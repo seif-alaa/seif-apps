@@ -3,6 +3,7 @@
 import { getLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { dbFailed, type FormState, refresh } from "./action-result";
+import { allCopies } from "./files";
 import { isId } from "./names";
 import { getSession } from "./session";
 import { db, serviceDb } from "./supabase";
@@ -51,7 +52,7 @@ export async function removeFile(form: FormData) {
   if (supplier && isId(id)) {
     const { data: path, error } = await (await db()).rpc("remove_supplier_file", { p_supplier: supplier, p_type: type, p_id: id });
     if (error) console.error("remove file", error.message);
-    else if (path) await serviceDb().storage.from(type === "photo" ? "supplier-photos" : "supplier-documents").remove([path]);
+    else if (path) await serviceDb().storage.from(type === "photo" ? "supplier-photos" : "supplier-documents").remove(allCopies(path));
   }
   refresh();
 }

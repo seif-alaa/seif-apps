@@ -2,17 +2,17 @@ import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
 import { getSession } from "@/lib/session";
-import { ApplicationIcon, CalendarIcon, ChangeIcon, FactoryIcon, GridIcon, HistoryIcon, ShieldIcon, UserIcon, UserXIcon } from "./icons";
+import { ApplicationIcon, CalendarIcon, ChangeIcon, FactoryIcon, GridIcon, HistoryIcon, PhotoIcon, ProductIcon, ShieldIcon, TagsIcon, UserIcon, UserXIcon } from "./icons";
 import { LanguageSwitch } from "./language-switch";
 import { Header } from "./shell";
 import { Logo } from "./ui";
 
 const areas = {
-  supplier: [["/supplier", "overview", GridIcon], ["/supplier/application", "application", ApplicationIcon], ["/supplier/verification", "verification", ShieldIcon], ["/account", "account", UserIcon]],
+  supplier: [["/supplier", "overview", GridIcon], ["/supplier/products", "products", ProductIcon], ["/supplier/profile", "profile", PhotoIcon], ["/supplier/application", "application", ApplicationIcon], ["/supplier/verification", "verification", ShieldIcon], ["/account", "account", UserIcon]],
   admin: [["/admin", "overview", GridIcon], ["/admin/applications", "applications", ApplicationIcon], ["/admin/interviews", "interviews", CalendarIcon], ["/admin/suppliers", "suppliers", FactoryIcon],
-    ["/admin/changes", "changes", ChangeIcon], ["/admin/accounts", "accounts", UserXIcon], ["/admin/log", "log", HistoryIcon], ["/account", "account", UserIcon]],
+    ["/admin/products", "products", ProductIcon], ["/admin/categories", "categories", TagsIcon], ["/admin/changes", "changes", ChangeIcon], ["/admin/accounts", "accounts", UserXIcon], ["/admin/log", "log", HistoryIcon], ["/account", "account", UserIcon]],
 } as const;
-const ownerOnly = ["/supplier/application", "/supplier/verification"];
+const ownerOnly = ["/supplier/profile", "/supplier/application", "/supplier/verification"];
 
 /** Side menu on wide screens. Below 1024px the same links are in the header menu. */
 export async function Dashboard({ area, current, children }: { area: keyof typeof areas; current: string; children: ReactNode }) {

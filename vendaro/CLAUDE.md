@@ -6,7 +6,7 @@ Bilingual (English, Arabic) B2B sourcing marketplace. The name is in `brand/bran
 ```
 npm install
 npm run setup        # needs Docker. Starts the database, login, storage and test inbox, writes .env.local
-npm run demo:add     # optional labelled demo accounts, local only
+npm run demo:add     # optional labelled demo accounts, suppliers and products, local only
 npm run dev          # http://localhost:3000, emails at http://127.0.0.1:54324
 ```
 | Command | Does |
@@ -15,7 +15,7 @@ npm run dev          # http://localhost:3000, emails at http://127.0.0.1:54324
 | `npm run test:db` | Permission and rule tests in the database |
 | `npm run build` then `npm run test:e2e` | Browser tests on the production build. First time: `npx playwright install chromium` |
 | `npm run admin:create -- email` | Makes a confirmed account an admin. The only way |
-| `npm run demo:remove` | Removes demo accounts |
+| `npm run demo:remove` | Removes everything demo:add made |
 | `npm run db:types` | After a migration. `npm run setup` applies new migrations and keeps the data |
 | `npm run brand:build` | After editing `brand.json` or the `emails` texts. Then restart the database: `npm run db:stop`, `npm run setup` |
 | `npm run db:reset` | Empties the local database and runs every migration |
@@ -34,6 +34,9 @@ If the image registry refuses downloads, set `SUPABASE_INTERNAL_IMAGE_REGISTRY=d
 - Actions on suppliers and applications are database functions that check the person and the stage. Server actions only validate and translate errors (`src/lib/action-result.ts`).
 - Uploads go through `/api/supplier-files` only: checked by content, images redrawn as WebP. Private files are read through `/api/files`.
 - A client component's group of texts must be in the list in `src/app/[locale]/layout.tsx`. A unit test checks.
+- What buyers see comes from the functions `search_products`, `search_suppliers`, `product_page`, `supplier_page`. They return names, never contact details. New search words: change `app.words()` and the two `index_` functions together, then test spelling in both languages.
+- Photos are never public files or `next/image`: `/api/files` asks the database each time, so a hidden supplier's photos stop too.
+- A form must not move while it is being pressed: `afterPress` in `form.tsx` holds back error lines, or the click is lost.
 - No invented numbers. Hide what has no data.
 - No model names in commits or code.
 
@@ -41,7 +44,11 @@ If the image registry refuses downloads, set `SUPABASE_INTERNAL_IMAGE_REGISTRY=d
 - Every account can buy. Selling comes from `supplier_members`, admin from `admins`.
 - One supplier company per person at launch. The tables allow more, and staff.
 - After approval, legal name, factory address, track and documents go to review. The live record waits.
-- First 3 products of a supplier need admin approval, then publishing is instant (Phase C).
+- First 3 products of a supplier need admin approval, then publishing is instant. Edits to a live product are instant too. An admin can hide any product.
+- Until Phase E an admin sets a supplier's plan by hand on the supplier page (free period, or paid outside the site), and the plan ends by itself.
+- Filters live in the address (`src/lib/filters.ts`). Category pages and "all" are for search engines, other filter combinations are not. Demo entries never are.
+- Views and searches are counted by the server after the page is sent (`src/lib/stats.ts`), once per visitor in a while. No person is stored. Searches that look like an email or phone are skipped.
+- "Save" is the blue button on product and supplier pages until messaging arrives in D. "Fastest reply" sorting also needs D.
 - Free period: days from approval, set by the admin, can be extended. Failed payment: 7 days of grace. Reapply after 30 days by default.
 - Approval needs both checks recorded with a date and a private note. Payment is not looked at. An approved supplier without a plan is not public.
 - After a rejection the answers carry over to the next attempt, the checks do not.
@@ -53,6 +60,6 @@ If the image registry refuses downloads, set `SUPABASE_INTERNAL_IMAGE_REGISTRY=d
 - Sessions are in httpOnly cookies, so sign-in runs on the server. Rate limits are ours (`src/lib/rate-limit.ts`), because the login server sees one address for everybody.
 
 ## Phases
-A foundation (done), B applications (done), C products and search, D messaging, notifications and requests, E subscriptions, F hardening and deployment guide. Stop after each one and report.
+A foundation (done), B applications (done), C products and search (done), D messaging, notifications and requests, E subscriptions, F hardening and deployment guide. Stop after each one and report.
 
 For the deployment guide (F): database and file backups with a restore test; the host must overwrite `X-Forwarded-For`, because rate limits trust it; login server limits per address must be raised for the site's server; real email sender; final legal texts.

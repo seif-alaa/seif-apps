@@ -59,6 +59,24 @@ export const slotsSchema = z.object({
   method: z.enum(["call", "video", "visit"], "choose"), place: required(500, "place"),
 });
 
+const money = z.preprocess((v) => (typeof v === "string" && v.trim() ? westernDigits(v).replace(/[\s,٬]/g, "").replace("٫", ".") : null),
+  z.string().regex(/^\d{1,9}(\.\d{1,2})?$/, "price").transform(Number).refine((n) => n > 0, "price").nullable());
+export const productSchema = z.object({
+  nameEn: optional(z.string().trim().max(160, "productName")), nameAr: optional(z.string().trim().max(160, "productName")),
+  descriptionEn: text(6000), descriptionAr: text(6000), category: z.uuid("choose"), moq: whole(1, 100_000_000, "number"), unit: z.string().regex(/^[a-z_]+$/, "choose"),
+  priceMin: money, priceMax: money, currency: z.enum(["EGP", "USD"], "choose"), leadMin: whole(1, 730, "days"), leadMax: whole(1, 730, "days"),
+}).refine((v) => v.nameEn ?? v.nameAr, { path: ["nameEn"], message: "productNameEither" })
+  .refine((v) => !v.priceMax || v.priceMin, { path: ["priceMin"], message: "priceFrom" })
+  .refine((v) => !v.priceMin || !v.priceMax || v.priceMax >= v.priceMin, { path: ["priceMax"], message: "range" })
+  .refine((v) => !v.leadMax || v.leadMin, { path: ["leadMin"], message: "days" })
+  .refine((v) => !v.leadMin || !v.leadMax || v.leadMax >= v.leadMin, { path: ["leadMax"], message: "range" });
+export const aboutSchema = z.object({ aboutEn: text(4000), aboutAr: text(4000) });
+export const planSchema = z.object({ kind: z.enum(["trial", "active"], "choose"), until: day });
+export const categorySchema = z.object({
+  nameEn: required(80, "categoryName"), nameAr: required(80, "categoryName"), slug: z.string().trim().toLowerCase().max(60, "slug").regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "slug"),
+  parent: orNull(z.uuid("choose")), terms: z.string().trim().max(500, "text"), order: whole(0, 9999, "number"),
+});
+
 export type FieldErrors = Record<string, string>;
 export function fieldErrors(error: z.ZodError): FieldErrors {
   const out: FieldErrors = {};
@@ -67,5 +85,5 @@ export function fieldErrors(error: z.ZodError): FieldErrors {
 }
 /** Text fields to show again after a failed form. Passwords never travel back. */
 export function typed(form: FormData, ...names: string[]): Record<string, string> {
-  return Object.fromEntries(names.map((n) => [n, String(form.get(n) ?? "").slice(0, 5000)]));
+  return Object.fromEntries(names.map((n) => [n, String(form.get(n) ?? "").slice(0, 8000)]));
 }

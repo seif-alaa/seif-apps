@@ -12,12 +12,14 @@ describe("uploaded files", () => {
     const out = await prepare(input, false);
     if ("error" in out) throw new Error(out.error);
     expect(out.type).toBe("image/webp");
-    expect(out.body.includes("SECRETPLACE")).toBe(false);
-    expect((await sharp(out.body).metadata()).exif).toBeUndefined();
+    expect(out.files.length).toBe(3);
+    for (const f of out.files) expect(f.body.includes("SECRETPLACE")).toBe(false);
+    expect((await sharp(out.files[0]!.body).metadata()).exif).toBeUndefined();
   });
   it("very large images shrink", async () => {
     const out = await prepare(await image(3000, 1500).png().toBuffer(), false);
-    expect("body" in out && (await sharp(out.body).metadata()).width).toBe(2000);
+    if ("error" in out) throw new Error(out.error);
+    expect(await Promise.all(out.files.map(async (f) => (await sharp(f.body).metadata()).width))).toEqual([2000, 480, 960]);
   });
   it("PDFs only where documents are asked for", async () => {
     expect(await prepare(Buffer.from("%PDF-1.7"), false)).toEqual({ error: "type" });

@@ -1,5 +1,7 @@
 // Adds or removes labelled demo accounts. Local database only.
 import sharp from "sharp";
+import { randomUUID } from "node:crypto";
+import { catalog } from "./demo-catalog.mjs";
 import { adminClient, must } from "./lib.mjs";
 const { url, db } = adminClient();
 if (!["127.0.0.1", "localhost"].includes(new URL(url).hostname)) {
@@ -8,11 +10,20 @@ if (!["127.0.0.1", "localhost"].includes(new URL(url).hostname)) {
 }
 const password = "demo-password-1";
 
+const shapes = {
+  caps: '<path d="M250 330c0-90 65-150 150-150s150 60 150 150z"/><path d="M540 318c70 0 110 22 110 40H250v-28z" opacity=".75"/>',
+  hoodies: '<path d="M320 160c20-40 140-40 160 0l110 60-30 130-50-20v190H290V330l-50 20-30-130z"/><path d="M340 170c20 50 100 50 120 0-20-26-100-26-120 0z" opacity=".5" fill="white"/><path d="M330 390h140v70H330z" opacity=".3" fill="white"/>',
+  "t-shirts": '<path d="M320 160c30 30 130 30 160 0l120 60-40 90-50-20v230H290V290l-50 20-40-90z"/>',
+  factory: '<path d="M160 470V270l120 70v-70l120 70v-70l120 70V180h100v290z"/><path d="M220 390h60v40h-60zm120 0h60v40h-60zm120 0h60v40h-60z" fill="white" opacity=".6"/>',
+};
+/** A plain drawing. Demo entries never use photos that could pass for a real supplier's. */
+const drawing = (shape, colour) => sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><path fill="#f0f1f6" d="M0 0h800v600H0z"/><g fill="${colour}">${shapes[shape]}</g></svg>`)).webp().toBuffer();
+
 async function remove() {
   const { users } = must(await db.auth.admin.listUsers({ page: 1, perPage: 1000 }));
   const demo = users.filter((u) => u.app_metadata?.demo === true);
   for (const { id } of must(await db.from("suppliers").select("id").eq("is_demo", true))) {
-    for (const bucket of ["supplier-photos", "supplier-documents"]) {
+    for (const bucket of ["supplier-photos", "supplier-documents", "product-photos"]) {
       const files = must(await db.storage.from(bucket).list(id));
       if (files.length) must(await db.storage.from(bucket).remove(files.map((f) => `${id}/${f.name}`)));
     }
@@ -63,10 +74,42 @@ async function add() {
     must(await db.storage.from(bucket).upload(storage_path, await picture(colour), { contentType: "image/webp" }));
     must(await db.from(table).insert({ supplier_id: id, kind, storage_path, ...(table === "supplier_documents" ? { status: "current" } : {}) }));
   }
+  // Public suppliers with products, so there is something to search. All of them carry the demo label.
+  const seller = await make("seller@demo.test", "Demo seller", "en"), day = (n) => new Date(Date.now() + n * 86_400_000).toISOString();
+  const categories = Object.fromEntries(must(await db.from("categories").select("slug, id")).map((c) => [c.slug, c.id])), cities = Object.fromEntries(must(await db.from("cities").select("slug, id")).map((c) => [c.slug, c.id]));
+  let made = 0;
+  for (const [i, s] of catalog.entries()) {
+    const supplier = await company(s.en, s.ar, i ? [] : [[seller, "owner"]], { track: s.track, country_code: "EG", city_id: cities[s.city] });
+    for (const [locale, about] of Object.entries(s.about)) must(await db.from("supplier_texts").update({ about }).eq("supplier_id", supplier).eq("locale", locale));
+    must(await db.from("supplier_categories").insert([...new Set(s.products.map((p) => p.category))].map((c) => ({ supplier_id: supplier, category_id: categories[c] }))));
+    must(await db.from("applications").insert({ supplier_id: supplier, status: "approved", submitted_at: day(-40), decided_at: day(-20) }));
+    must(await db.from("supplier_verifications").update({ interview_passed_on: day(-33).slice(0, 10), quality_passed_on: day(-21).slice(0, 10), last_checked_on: day(-21).slice(0, 10) }).eq("supplier_id", supplier));
+    must(await db.from("supplier_state").update({ approved_at: day(-20) }).eq("supplier_id", supplier));
+    must(await db.from("supplier_subscriptions").insert({ supplier_id: supplier, status: "trial", current_period_end: day(365) }));
+    const shown = `${supplier}/${randomUUID()}.webp`;
+    must(await db.storage.from("supplier-photos").upload(shown, await drawing("factory", "#b4bacb"), { contentType: "image/webp" }));
+    must(await db.from("supplier_photos").insert({ supplier_id: supplier, kind: "profile", storage_path: shown, on_profile: true }));
+    for (const p of s.products) {
+      const status = p.status ?? "live", live = status !== "draft";
+      const { id: product } = must(await db.from("products").insert({
+        supplier_id: supplier, category_id: categories[p.category], moq: p.moq, moq_unit: "piece", price_min: p.price?.[0] ?? null, price_max: p.price?.[1] ?? null, currency_code: p.price ? p.currency ?? "EGP" : null,
+        lead_time_min_days: p.lead?.[0] ?? null, lead_time_max_days: p.lead?.[1] ?? null, sample_available: p.samples ?? true, status: "draft", review: live ? "approved" : p.review ?? "none", submitted_at: p.review ? day(-1) : null, published_at: live ? day(-19 + made++ / 10) : null,
+      }).select("id").single());
+      must(await db.from("product_texts").insert(["en", "ar"].filter((l) => p[l]).map((l) => ({ product_id: product, locale: l, name: p[l][0], description: p[l][1] }))));
+      if (live) must(await db.from("products").update({ status }).eq("id", product)); // the database wants a name first
+      if (p.options) must(await db.from("product_customisations").insert(p.options.map((option_code) => ({ product_id: product, option_code }))));
+      for (const [position, colour] of (p.colours ?? []).entries()) {
+        const storage_path = `${supplier}/${randomUUID()}.webp`;
+        must(await db.storage.from("product-photos").upload(storage_path, await drawing(p.category, colour), { contentType: "image/webp" }));
+        must(await db.from("product_photos").insert({ product_id: product, storage_path, position }));
+      }
+    }
+  }
   console.log(`Added. Password for all of them: ${password}
   buyer@demo.test      buyer
   supplier@demo.test   supplier owner, application not started
   applicant@demo.test  supplier owner, application sent
+  seller@demo.test     supplier owner, approved, with products
   staff@demo.test      buyer and supplier staff
   admin@demo.test      admin`);
 }

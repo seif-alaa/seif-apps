@@ -2,10 +2,12 @@
 
 import type { z } from "zod";
 import { dbFailed, type FormState, refresh } from "./action-result";
+import { getLocale } from "next-intl/server";
+import { redirect } from "@/i18n/navigation";
 import { isId } from "./names";
 import { db } from "./supabase";
 import { zone } from "./time";
-import { approveSchema, checkSchema, fieldErrors, messageSchema, noteSchema, reasonSchema, recheckSchema, rejectSchema, slotsSchema, typed } from "./validation";
+import { approveSchema, categorySchema, checkSchema, fieldErrors, messageSchema, noteSchema, planSchema, reasonSchema, recheckSchema, rejectSchema, slotsSchema, typed } from "./validation";
 
 type Client = Awaited<ReturnType<typeof db>>;
 type Result = PromiseLike<{ error: { message: string } | null }>;
@@ -45,4 +47,22 @@ export async function openSlots(_: FormState, form: FormData): Promise<FormState
     return result;
   }, false);
   return state.saved && made === 0 ? { error: "noNewSlots", values: typed(form, ...Object.keys(slotsSchema.shape)) } : state;
+}
+
+export async function approveProduct(_: FormState, form: FormData) { return run("approve product", form, null, (db, id) => db.rpc("review_product", { p_product: id, p_approve: true })); }
+export async function refuseProduct(_: FormState, form: FormData) { return run("refuse product", form, reasonSchema, (db, id, v) => db.rpc("review_product", { p_product: id, p_approve: false, p_note: v.reason })); }
+export async function hideProduct(_: FormState, form: FormData) { return run("hide product", form, reasonSchema, (db, id, v) => db.rpc("hide_product", { p_product: id, p_reason: v.reason })); }
+export async function unhideProduct(_: FormState, form: FormData) { return run("unhide product", form, null, (db, id) => db.rpc("unhide_product", { p_product: id })); }
+export async function setPlan(_: FormState, form: FormData) { return run("plan", form, planSchema, (db, id, v) => db.rpc("set_supplier_plan", { p_supplier: id, p_kind: v.kind, p_until: v.until, p_zone: zone })); }
+export async function endPlan(_: FormState, form: FormData) { return run("end plan", form, null, (db, id) => db.rpc("end_supplier_plan", { p_supplier: id })); }
+
+export async function saveCategory(_: FormState, form: FormData): Promise<FormState> {
+  const id = form.get("id"), values = typed(form, ...Object.keys(categorySchema.shape), "active");
+  const parsed = categorySchema.safeParse(values);
+  if (!parsed.success) return { error: "fields", fields: fieldErrors(parsed.error), values };
+  const v = parsed.data;
+  const { error } = await (await db()).rpc("save_category", { p_category: (isId(id) ? id : null) as string, p_names: { en: v.nameEn, ar: v.nameAr }, p_slug: v.slug, p_parent: v.parent as string, p_terms: v.terms, p_sort: v.order ?? 0, p_active: values.active === "on" });
+  refresh();
+  if (error) return { ...dbFailed("category", error), values };
+  return redirect({ href: "/admin/categories", locale: await getLocale() });
 }

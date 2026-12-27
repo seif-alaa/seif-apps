@@ -25,7 +25,7 @@ export const test = base.extend<{ account: (over?: { admin?: boolean; terms?: bo
     for (const u of data.users.filter((x) => made.includes(x.email ?? ""))) {
       const { data: m } = await service.from("supplier_members").select("supplier_id").eq("user_id", u.id);
       for (const row of m ?? []) {
-        for (const bucket of ["supplier-photos", "supplier-documents"]) {
+        for (const bucket of ["supplier-photos", "supplier-documents", "product-photos"]) {
           const { data: files } = await service.storage.from(bucket).list(row.supplier_id);
           if (files?.length) await service.storage.from(bucket).remove(files.map((f) => `${row.supplier_id}/${f.name}`));
         }
@@ -87,6 +87,16 @@ export async function company(email: string, status: string, over: object = {}) 
     ok(await service.from(table).insert({ supplier_id: supplier, kind, storage_path, ...(table === "supplier_documents" ? { status: "current" } : {}) }).select());
   }
   return { supplier, application };
+}
+/** An approved company with a running plan and one product buyers can see. Names carry a word no other test uses. */
+export async function shop(email: string, over: object = {}) {
+  const word = `Zq${randomBytes(4).toString("hex").replace(/\d/g, (d) => "ghijklmnop"[Number(d)]!)}`, { supplier } = await company(email, "approved");
+  ok(await service.from("supplier_subscriptions").insert({ supplier_id: supplier, status: "active", current_period_end: new Date(Date.now() + 9e8).toISOString() }).select());
+  const category = ok(await service.from("categories").select("id").eq("slug", "caps").single()).id;
+  const product = ok(await service.from("products").insert({ supplier_id: supplier, category_id: category, moq: 1200, moq_unit: "piece", price_min: 4.2, price_max: 5.1, currency_code: "USD", lead_time_min_days: 14, lead_time_max_days: 21, sample_available: true, status: "draft" }).select("id").single()).id as string;
+  ok(await service.from("product_texts").insert([{ product_id: product, locale: "en", name: `${word} cap`, description: "Cotton twill with a curved peak." }, { product_id: product, locale: "ar", name: `كاب ${word}`, description: "قطن تويل بحافة منحنية." }]).select());
+  ok(await service.from("products").update({ status: "live", review: "approved", published_at: new Date().toISOString(), ...over }).eq("id", product).select());
+  return { supplier, product, word };
 }
 export async function openSlot(admin: string, minutesFromNow: number) {
   const { data: { users } } = await service.auth.admin.listUsers({ perPage: 1000 });
