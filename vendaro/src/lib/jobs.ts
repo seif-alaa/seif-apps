@@ -10,11 +10,14 @@ export async function sendDue() {
     if (!channel.ready()) continue;
     const { data, error } = await db.rpc("claim_deliveries", { p_channel: name, p_limit: 20 });
     if (error) throw new Error(error.message);
-    await Promise.all(data.map(async (d) => {
-      const problem = await channel.send({ address: d.address, locale: d.locale === "ar" ? "ar" : "en", notification: d.notification } as unknown as Outgoing).then(() => undefined, (e: unknown) => (e instanceof Error ? e.message : String(e)));
-      if (problem) console.error("deliver", name, problem);
-      const done = await db.rpc("finish_delivery", { p_id: d.id, p_error: problem });
-      if (done.error) console.error("deliver", done.error.message);
+    // People at the same time, but each person's messages one after the other, oldest first, so news never arrives backwards.
+    await Promise.all(Object.values(Object.groupBy(data, (d) => d.address)).map(async (list) => {
+      for (const d of list!) {
+        const problem = await channel.send({ address: d.address, locale: d.locale === "ar" ? "ar" : "en", notification: d.notification } as unknown as Outgoing).then(() => undefined, (e: unknown) => (e instanceof Error ? e.message : String(e)));
+        if (problem) console.error("deliver", name, problem);
+        const done = await db.rpc("finish_delivery", { p_id: d.id, p_error: problem });
+        if (done.error) console.error("deliver", done.error.message);
+      }
     }));
   }
 }

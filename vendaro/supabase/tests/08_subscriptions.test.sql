@@ -1,6 +1,7 @@
 begin;
 set local client_min_messages = warning;
 truncate conversations, suppliers, sourcing_requests cascade; -- demo data; rolled back at the end
+delete from admin_log;
 \ir setup/helpers.psql
 select no_plan();
 update plan_settings set price = null, currency_code = 'EGP', free_days = 0, grace_days = 7, instructions = '{}', is_example = false;
