@@ -10,7 +10,8 @@ import { Logo } from "./ui";
 
 type Links = { href: string; label: string }[];
 
-export async function Header({ inverse = false }: { inverse?: boolean }) {
+/** area: the links of the supplier or admin area, first in the mobile menu. */
+export async function Header({ inverse = false, area = [] }: { inverse?: boolean; area?: (Links[number] & { current: boolean })[] }) {
   const [t, c, session] = await Promise.all([getTranslations("header"), getTranslations("common"),
     // A login outage must not take public pages down with it.
     getSession().catch((e: unknown) => { console.error("header session", e); return null; })]);
@@ -32,8 +33,9 @@ export async function Header({ inverse = false }: { inverse?: boolean }) {
         </div>
         <div className="only-mobile">
           <MobileMenu logo={<Logo />}>
-            {links.map((l) => <Link key={l.href} href={l.href}>{l.label}<ChevronIcon /></Link>)}
-            {session && <Link href="/account">{t("account")}<ChevronIcon /></Link>}
+            {area.map((l) => <Link key={l.href} href={l.href} aria-current={l.current ? "page" : undefined}>{l.label}<ChevronIcon /></Link>)}
+            {links.filter((l) => !area.some((x) => x.href === l.href)).map((l) => <Link key={l.href} href={l.href}>{l.label}<ChevronIcon /></Link>)}
+            {session && !area.some((x) => x.href === "/account") && <Link href="/account">{t("account")}<ChevronIcon /></Link>}
             <LanguageSwitch className="" />
             {!session && <div className="drawer-foot"><Link href="/sign-in" className="btn btn--secondary btn--block">{t("signIn")}</Link></div>}
           </MobileMenu>

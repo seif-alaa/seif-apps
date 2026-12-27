@@ -157,7 +157,7 @@ test("deletion can be requested, seen by an admin, and cancelled", async ({ page
   await page.getByRole("dialog").getByRole("button", { name: "Ask to delete my account" }).click();
   await expect(page.getByText("You asked us to delete this account.")).toBeVisible();
   const admin = await browser.newPage();
-  await signIn(admin, boss, "/en/admin/sign-in");
+  await signIn(admin, boss, "/en/admin/sign-in?next=/admin/accounts");
   await expect(admin.getByText(reason)).toBeVisible();
   await page.getByRole("button", { name: "Cancel the request" }).click();
   await expect(page.getByRole("button", { name: "Ask to delete my account" })).toBeVisible();

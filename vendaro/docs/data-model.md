@@ -25,7 +25,12 @@ languages, countries, cities, currencies, categories. Names are stored per langu
 - **supplier_verifications** (A): interview, quality check and last check dates, shown in the badge panel.
 - **supplier_subscriptions** (A, screens in E): trial, active, payment failed, cancelled, expired.
 - **supplier_change_requests, supplier_documents** (A, screens in B): see "Re-checking".
-- **applications, stage history, checks, admin notes, information requests, interview slots** (B).
+- **applications**: one row per attempt. `draft`, `applied`, `interview`, `quality_check`, `approved`, `rejected`. Changes only through functions: owners fill in and send, admins decide. Locked once sent, except while an information request is open.
+- **supplier_categories**, **supplier_photos**: what they make, and sample or factory photos (private bucket for now).
+- **application_events**: history the supplier can read. **application_notes**: admins only, with the check date for interview and quality checks.
+- **information_requests**: "we need something from you", one open at a time.
+- **interview_slots**, **interview_bookings**: times an admin opened, one booking per slot and per application. The link or address is visible only to the supplier who booked.
+- **units**: pcs, sets, kg, m, named in both languages.
 
 ### Who is public
 `app.supplier_access()` is the only place this is decided. It compares dates on every read, so no job has to run.

@@ -47,6 +47,72 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"application_events": {
+                  Row: {
+                    "application_id": string,"created_at": string,"id": number,"kind": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "application_id": string,"created_at"?: string,"id"?: never,"kind": string
+                  }
+                  Update: {
+                    "application_id"?: string,"created_at"?: string,"id"?: never,"kind"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "application_events_application_id_fkey"
+      columns: ["application_id"]
+isOneToOne: false
+      referencedRelation: "applications"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"application_notes": {
+                  Row: {
+                    "application_id": string,"author_id": string | null,"body": string,"checked_on": string | null,"created_at": string,"id": string,"kind": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "application_id": string,"author_id"?: string | null,"body": string,"checked_on"?: string | null,"created_at"?: string,"id"?: string,"kind": string
+                  }
+                  Update: {
+                    "application_id"?: string,"author_id"?: string | null,"body"?: string,"checked_on"?: string | null,"created_at"?: string,"id"?: string,"kind"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "application_notes_application_id_fkey"
+      columns: ["application_id"]
+isOneToOne: false
+      referencedRelation: "applications"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"applications": {
+                  Row: {
+                    "created_at": string,"decided_at": string | null,"id": string,"lead_time_max_days": number | null,"lead_time_min_days": number | null,"machines": string | null,"makers": string | null,"monthly_capacity": number | null,"moq_max": number | null,"moq_min": number | null,"reapply_on": string | null,"rejected_from": string | null,"rejection_reason": string | null,"sourcing_method": string | null,"status": string,"submitted_at": string | null,"supplier_id": string,"unit": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"decided_at"?: string | null,"id"?: string,"lead_time_max_days"?: number | null,"lead_time_min_days"?: number | null,"machines"?: string | null,"makers"?: string | null,"monthly_capacity"?: number | null,"moq_max"?: number | null,"moq_min"?: number | null,"reapply_on"?: string | null,"rejected_from"?: string | null,"rejection_reason"?: string | null,"sourcing_method"?: string | null,"status"?: string,"submitted_at"?: string | null,"supplier_id": string,"unit"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"decided_at"?: string | null,"id"?: string,"lead_time_max_days"?: number | null,"lead_time_min_days"?: number | null,"machines"?: string | null,"makers"?: string | null,"monthly_capacity"?: number | null,"moq_max"?: number | null,"moq_min"?: number | null,"reapply_on"?: string | null,"rejected_from"?: string | null,"rejection_reason"?: string | null,"sourcing_method"?: string | null,"status"?: string,"submitted_at"?: string | null,"supplier_id"?: string,"unit"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "applications_supplier_id_fkey"
+      columns: ["supplier_id"]
+isOneToOne: false
+      referencedRelation: "suppliers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "applications_unit_fkey"
+      columns: ["unit"]
+isOneToOne: false
+      referencedRelation: "units"
+      referencedColumns: ["code"]
+    }
+                  ]
                 },"categories": {
                   Row: {
                     "field_schema": NonNullable<Json>,"id": string,"is_active": boolean,"names": NonNullable<Json>,"parent_id": string | null,"slug": string,"sort_order": number
@@ -137,6 +203,66 @@ isOneToOne: false
                   }
                   Update: {
                     "code"?: string,"is_active"?: boolean,"names"?: NonNullable<Json>
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"information_requests": {
+                  Row: {
+                    "answer": string | null,"answered_at": string | null,"application_id": string,"created_at": string,"id": string,"message": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answer"?: string | null,"answered_at"?: string | null,"application_id": string,"created_at"?: string,"id"?: string,"message": string
+                  }
+                  Update: {
+                    "answer"?: string | null,"answered_at"?: string | null,"application_id"?: string,"created_at"?: string,"id"?: string,"message"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "information_requests_application_id_fkey"
+      columns: ["application_id"]
+isOneToOne: false
+      referencedRelation: "applications"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"interview_bookings": {
+                  Row: {
+                    "application_id": string,"booked_at": string,"cancelled_at": string | null,"id": string,"slot_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "application_id": string,"booked_at"?: string,"cancelled_at"?: string | null,"id"?: string,"slot_id": string
+                  }
+                  Update: {
+                    "application_id"?: string,"booked_at"?: string,"cancelled_at"?: string | null,"id"?: string,"slot_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "interview_bookings_application_id_fkey"
+      columns: ["application_id"]
+isOneToOne: false
+      referencedRelation: "applications"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "interview_bookings_slot_id_fkey"
+      columns: ["slot_id"]
+isOneToOne: false
+      referencedRelation: "interview_slots"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"interview_slots": {
+                  Row: {
+                    "cancelled_at": string | null,"created_at": string,"created_by": string | null,"id": string,"method": string,"minutes": number,"place": string,"starts_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cancelled_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"method": string,"minutes": number,"place": string,"starts_at": string
+                  }
+                  Update: {
+                    "cancelled_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"method"?: string,"minutes"?: number,"place"?: string,"starts_at"?: string
                   }
                   Relationships: [
                     
@@ -252,6 +378,12 @@ isOneToOne: false
       referencedRelation: "currencies"
       referencedColumns: ["code"]
     },{
+      foreignKeyName: "products_moq_unit_fkey"
+      columns: ["moq_unit"]
+isOneToOne: false
+      referencedRelation: "units"
+      referencedColumns: ["code"]
+    },{
       foreignKeyName: "products_supplier_id_fkey"
       columns: ["supplier_id"]
 isOneToOne: false
@@ -349,6 +481,38 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "currencies"
       referencedColumns: ["code"]
+    },{
+      foreignKeyName: "sourcing_requests_unit_fkey"
+      columns: ["unit"]
+isOneToOne: false
+      referencedRelation: "units"
+      referencedColumns: ["code"]
+    }
+                  ]
+                },"supplier_categories": {
+                  Row: {
+                    "category_id": string,"supplier_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category_id": string,"supplier_id": string
+                  }
+                  Update: {
+                    "category_id"?: string,"supplier_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "supplier_categories_category_id_fkey"
+      columns: ["category_id"]
+isOneToOne: false
+      referencedRelation: "categories"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "supplier_categories_supplier_id_fkey"
+      columns: ["supplier_id"]
+isOneToOne: false
+      referencedRelation: "suppliers"
+      referencedColumns: ["id"]
     }
                   ]
                 },"supplier_change_requests": {
@@ -411,6 +575,26 @@ isOneToOne: false
                   Relationships: [
                     {
       foreignKeyName: "supplier_members_supplier_id_fkey"
+      columns: ["supplier_id"]
+isOneToOne: false
+      referencedRelation: "suppliers"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"supplier_photos": {
+                  Row: {
+                    "id": string,"kind": string,"storage_path": string,"supplier_id": string,"uploaded_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"kind": string,"storage_path": string,"supplier_id": string,"uploaded_at"?: string
+                  }
+                  Update: {
+                    "id"?: string,"kind"?: string,"storage_path"?: string,"supplier_id"?: string,"uploaded_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "supplier_photos_supplier_id_fkey"
       columns: ["supplier_id"]
 isOneToOne: false
       referencedRelation: "suppliers"
@@ -581,10 +765,32 @@ isOneToOne: false
       referencedColumns: ["code"]
     }
                   ]
+                },"units": {
+                  Row: {
+                    "code": string,"names": NonNullable<Json>,"sort_order": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code": string,"names": NonNullable<Json>,"sort_order"?: number
+                  }
+                  Update: {
+                    "code"?: string,"names"?: NonNullable<Json>,"sort_order"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
                 }
           }
           Views: {
-            "current_legal_documents": {
+            "application_stage_counts": {
+                  Row: {
+                    "status": string,"total": number
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"current_legal_documents": {
                   Row: {
                     "kind": string,"version": string
                   }
@@ -598,11 +804,37 @@ isOneToOne: false
             "accept_terms":
 { Args: { "p_locale": string }; Returns: undefined
                            },
+"add_application_note":
+{ Args: { "p_application": string,"p_body": string }; Returns: undefined
+                           },
 "add_supplier_document":
 { Args: { "p_kind": string,"p_path": string,"p_supplier": string }; Returns: string
                            },
+"add_supplier_photo":
+{ Args: { "p_kind": string,"p_path": string,"p_supplier": string }; Returns: string
+                           },
+"answer_information_request":
+{ Args: { "p_answer": string,"p_supplier": string }; Returns: undefined
+                           },
+"application_missing":
+{ Args: { "p_supplier": string }; Returns: (string)[]
+                           },
+"approve_application":
+{ Args: { "p_application": string,"p_recheck_on"?: string }; Returns: undefined
+                           },
+"available_interview_slots":
+{ Args: { "p_supplier": string }; Returns: {
+              "id": string,"method": string,"minutes": number,"starts_at": string
+            }[]
+                           },
+"book_interview":
+{ Args: { "p_slot": string,"p_supplier": string }; Returns: undefined
+                           },
 "cancel_account_deletion":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"cancel_interview_slot":
+{ Args: { "p_slot": string }; Returns: undefined
                            },
 "conversation_parties":
 { Args: { "p_conversation": string,"p_locale": string }; Returns: {
@@ -618,25 +850,64 @@ isOneToOne: false
 "hit_rate_limit":
 { Args: { "p_key": string,"p_max": number,"p_window_seconds": number }; Returns: boolean
                            },
+"invite_to_interview":
+{ Args: { "p_application": string }; Returns: undefined
+                           },
 "match_sourcing_request":
 { Args: { "p_request": string,"p_supplier": string }; Returns: undefined
+                           },
+"open_interview_slots":
+{ Args: { "p_count": number,"p_day": string,"p_method": string,"p_minutes": number,"p_place": string,"p_time": string,"p_zone": string }; Returns: number
+                           },
+"pass_check":
+{ Args: { "p_application": string,"p_check": string,"p_checked_on": string,"p_note": string }; Returns: undefined
                            },
 "product_text":
 { Args: { "p_locale": string,"p_product": string }; Returns: {
               "description": string,"description_locale": string,"name": string,"name_locale": string
             }[]
                            },
+"reapply":
+{ Args: { "p_supplier": string }; Returns: undefined
+                           },
+"record_recheck":
+{ Args: { "p_checked_on": string,"p_recheck_on"?: string,"p_supplier": string }; Returns: undefined
+                           },
+"reject_application":
+{ Args: { "p_application": string,"p_reapply_on": string,"p_reason": string }; Returns: undefined
+                           },
+"remove_supplier_file":
+{ Args: { "p_id": string,"p_supplier": string,"p_type": string }; Returns: string
+                           },
 "request_account_deletion":
 { Args: { "p_reason"?: string }; Returns: undefined
                            },
+"request_information":
+{ Args: { "p_application": string,"p_message": string }; Returns: undefined
+                           },
+"restore_supplier":
+{ Args: { "p_supplier": string }; Returns: undefined
+                           },
 "review_supplier_change":
 { Args: { "p_approve": boolean,"p_note"?: string,"p_recheck_on"?: string,"p_request": string }; Returns: undefined
+                           },
+"save_application_company":
+{ Args: { "p_city": string,"p_contact_email": string,"p_contact_name": string,"p_contact_phone": string,"p_legal_name": string,"p_names": Json,"p_supplier": string,"p_track": string }; Returns: undefined
+                           },
+"save_application_production":
+{ Args: { "p_capacity": number,"p_categories": (string)[],"p_factory_address": string,"p_lead_max": number,"p_lead_min": number,"p_machines": string,"p_makers": string,"p_moq_max": number,"p_moq_min": number,"p_sourcing_method": string,"p_supplier": string,"p_unit": string }; Returns: undefined
                            },
 "save_supplier_details":
 { Args: { "p_factory_address"?: string,"p_legal_name"?: string,"p_supplier": string,"p_track"?: string }; Returns: string
                            },
 "start_conversation":
 { Args: { "p_body": string,"p_client_key"?: string,"p_product"?: string,"p_supplier": string }; Returns: string
+                           },
+"submit_application":
+{ Args: { "p_supplier": string }; Returns: undefined
+                           },
+"suspend_supplier":
+{ Args: { "p_reason": string,"p_supplier": string }; Returns: undefined
                            }
           }
           Enums: {

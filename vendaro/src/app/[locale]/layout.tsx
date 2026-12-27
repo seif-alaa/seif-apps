@@ -29,12 +29,12 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[lo
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   const t = await getTranslations({ locale, namespace: "common" });
-  const { common, errors, validation, auth, account } = await getMessages();
+  const { common, errors, validation, auth, files, interview } = await getMessages();
   return (
     <html lang={locale} dir={direction(locale)}>
       <body>
         <a className="skip link" href="#main">{t("skip")}</a>
-        <NextIntlClientProvider messages={{ common, errors, validation, auth, account }}>{children}</NextIntlClientProvider>
+        <NextIntlClientProvider messages={{ common, errors, validation, auth, files, interview }}>{children}</NextIntlClientProvider>
       </body>
     </html>
   );

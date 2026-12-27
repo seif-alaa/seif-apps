@@ -5,19 +5,11 @@ import { hasLocale } from "next-intl";
 import { revalidatePath } from "next/cache";
 import { redirect } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
-import type messages from "../../messages/en.json";
+import { failed, type FormState } from "./action-result";
 import { withinLimit } from "./rate-limit";
 import { safePath } from "./safe-path";
 import { db } from "./supabase";
-import { companyName, detailsSchema, email as emailSchema, type FieldErrors, fieldErrors, newPassword, signInSchema, signUpSchema, typed } from "./validation";
-
-type ErrorKey = keyof (typeof messages)["errors"];
-export type FormState = { error?: ErrorKey; fields?: FieldErrors; values?: Record<string, string>; saved?: boolean };
-
-const failed = (what: string, error: unknown): FormState => {
-  console.error(what, error instanceof Error ? error.message : error);
-  return { error: "unknown" };
-};
+import { companyName, detailsSchema, email as emailSchema, fieldErrors, newPassword, signInSchema, signUpSchema, typed } from "./validation";
 
 export async function signIn(_: FormState, form: FormData): Promise<FormState> {
   const portal = String(form.get("portal"));

@@ -20,6 +20,12 @@ if (start.status !== 0) {
   console.error(start.stderr);
   process.exit(1);
 }
+// A database from an earlier version keeps its data and gets the new tables.
+const upgrade = spawnSync(bin, ["migration", "up", "--local"], { cwd: root, shell, encoding: "utf8", stdio: ["ignore", "ignore", "pipe"] });
+if (upgrade.status !== 0) {
+  console.error(upgrade.stderr);
+  process.exit(1);
+}
 const status = execFileSync(bin, ["status", "-o", "env"], { cwd: root, shell, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
 const get = (name) => status.match(new RegExp(`^${name}="?([^"\\n]+)`, "m"))?.[1] ?? "";
 const values = {

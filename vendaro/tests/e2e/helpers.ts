@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { expect, type Page, test as base } from "@playwright/test";
+import sharp from "sharp";
 import { createClient } from "@supabase/supabase-js";
 import ar from "../../messages/ar.json" with { type: "json" };
 import en from "../../messages/en.json" with { type: "json" };
@@ -23,7 +24,14 @@ export const test = base.extend<{ account: (over?: { admin?: boolean; terms?: bo
     const { data } = await service.auth.admin.listUsers({ perPage: 1000 });
     for (const u of data.users.filter((x) => made.includes(x.email ?? ""))) {
       const { data: m } = await service.from("supplier_members").select("supplier_id").eq("user_id", u.id);
-      for (const row of m ?? []) await service.from("suppliers").delete().eq("id", row.supplier_id);
+      for (const row of m ?? []) {
+        for (const bucket of ["supplier-photos", "supplier-documents"]) {
+          const { data: files } = await service.storage.from(bucket).list(row.supplier_id);
+          if (files?.length) await service.storage.from(bucket).remove(files.map((f) => `${row.supplier_id}/${f.name}`));
+        }
+        await service.from("suppliers").delete().eq("id", row.supplier_id);
+      }
+      await service.from("interview_slots").delete().eq("created_by", u.id);
       await service.auth.admin.deleteUser(u.id);
     }
   },
@@ -54,4 +62,33 @@ export async function mail(to: string) {
   // The emailed link points at SITE_URL; the test server has its own port.
   const link = new URL(full.HTML.match(/href="([^"]+)"/)[1].replaceAll("&amp;", "&"));
   return { subject: found!.Subject, html: full.HTML as string, path: link.pathname + link.search };
+}
+
+export const picture = (background = "#767d92") => sharp({ create: { width: 640, height: 480, channels: 3, background } }).jpeg().toBuffer();
+const ok = <T>({ data, error }: { data: T; error: unknown }) => { if (error) throw error; return data as NonNullable<T>; };
+/** A complete application for someone who has an account, at the stage asked for. Written straight to the database. */
+export async function company(email: string, status: string, over: object = {}) {
+  const { data: { users } } = await service.auth.admin.listUsers({ perPage: 1000 });
+  const user = users.find((u) => u.email === email)!.id;
+  const city = ok(await service.from("cities").select("id").eq("slug", "cairo").single()).id, category = ok(await service.from("categories").select("id").eq("slug", "caps").single()).id;
+  const supplier = ok(await service.from("suppliers").insert({ track: "own_factory", country_code: "EG", city_id: city }).select("id").single()).id as string;
+  ok(await service.from("supplier_members").insert({ supplier_id: supplier, user_id: user, role: "owner" }).select());
+  ok(await service.from("supplier_texts").insert([{ supplier_id: supplier, locale: "en", display_name: "Nile Cap Factory" }, { supplier_id: supplier, locale: "ar", display_name: "مصنع النيل للكابات" }]).select());
+  ok(await service.from("supplier_private").insert({ supplier_id: supplier, legal_name: "Nile Caps LLC", factory_address: "12 Industry Road, Cairo", contact_name: "Omar Said", contact_email: "omar@nile.test", contact_phone: "+20 100 000 0000" }).select());
+  const at = (stages: string[]) => (stages.includes(status) ? "2026-12-20" : null);
+  ok(await service.from("supplier_state").insert({ supplier_id: supplier, approved_at: at(["approved"]) }).select());
+  ok(await service.from("supplier_verifications").insert({ supplier_id: supplier, interview_passed_on: at(["quality_check", "approved"]), quality_passed_on: at(["approved"]), last_checked_on: at(["approved"]) }).select());
+  ok(await service.from("supplier_categories").insert({ supplier_id: supplier, category_id: category }).select());
+  const application = ok(await service.from("applications").insert({ supplier_id: supplier, status, submitted_at: status === "draft" ? null : "2026-12-18T10:00:00Z", decided_at: at(["approved"]),
+    moq_min: 100, moq_max: 1200, lead_time_min_days: 14, lead_time_max_days: 30, machines: "8 embroidery machines\n12 sewing machines", monthly_capacity: 9000, ...over }).select("id").single()).id as string;
+  for (const [table, bucket, kind] of [["supplier_photos", "supplier-photos", "sample"], ["supplier_photos", "supplier-photos", "factory"], ["supplier_documents", "supplier-documents", "tax_card"]] as const) {
+    const storage_path = `${supplier}/${kind}.webp`;
+    ok(await service.storage.from(bucket).upload(storage_path, await sharp(await picture()).webp().toBuffer(), { contentType: "image/webp" }));
+    ok(await service.from(table).insert({ supplier_id: supplier, kind, storage_path, ...(table === "supplier_documents" ? { status: "current" } : {}) }).select());
+  }
+  return { supplier, application };
+}
+export async function openSlot(admin: string, minutesFromNow: number) {
+  const { data: { users } } = await service.auth.admin.listUsers({ perPage: 1000 });
+  return ok(await service.from("interview_slots").insert({ created_by: users.find((u) => u.email === admin)!.id, starts_at: new Date(Date.now() + minutesFromNow * 60_000).toISOString(), minutes: 30, method: "video", place: "https://meet.test/abc" }).select("id").single()).id as string;
 }

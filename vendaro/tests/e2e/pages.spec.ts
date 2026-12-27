@@ -1,14 +1,15 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { expect, locales, signIn, test, texts } from "./helpers";
+import { company, expect, locales, openSlot, service, signIn, test, texts } from "./helpers";
 
 const sizes = { mobile: { width: 375, height: 812 }, tablet: { width: 768, height: 1024 }, desktop: { width: 1280, height: 900 } };
 const publicPages = ["", "/sign-in", "/sign-up", "/forgot-password", "/reset-password", "/check-email", "/auth/confirm", "/supplier/sign-in", "/supplier/sign-up", "/admin/sign-in", "/terms", "/privacy", "/no-such-page"];
 const shots = process.env.SHOTS;
 
-async function inspect(page: Page, path: string, l: string, size: keyof typeof sizes) {
-  await page.goto(`/${l}${path}`);
-  const where = `${l}${path || "/home"} ${size}`;
+/** path null: the page as it is now. */
+async function inspect(page: Page, path: string | null, l: string, size: keyof typeof sizes, name = path || "/home") {
+  if (path !== null) await page.goto(`/${l}${path}`);
+  const where = `${l} ${name} ${size}`;
   await expect(page.locator("html")).toHaveAttribute("dir", l === "ar" ? "rtl" : "ltr");
   // Visible, not just present: while a page streams in, its content waits hidden behind the loading screen.
   await expect(page.locator("h1"), where).toBeVisible();
@@ -16,9 +17,10 @@ async function inspect(page: Page, path: string, l: string, size: keyof typeof s
   await expect(page.locator("h1"), where).toHaveCount(1);
   expect(await page.locator(".btn--primary").count(), `${where}: blue buttons`).toBeLessThanOrEqual(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${where}: sideways scroll`).toBeLessThanOrEqual(0);
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished))); // colours are measured once a dialog has faded in
   const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`), where).toEqual([]);
-  if (shots) await page.screenshot({ path: `${shots}/${l}${(path || "/home").replaceAll("/", "_")}-${size}.png`, fullPage: true });
+  if (shots) await page.screenshot({ path: `${shots}/${l}_${name.replace(/[^a-z-]+/g, "_")}-${size}.png`, fullPage: path !== null });
 }
 
 for (const l of locales) for (const size of Object.keys(sizes) as (keyof typeof sizes)[]) {
@@ -29,12 +31,56 @@ for (const l of locales) for (const size of Object.keys(sizes) as (keyof typeof 
       const email = await account({ admin: true });
       await signIn(page, email, `/${l}/sign-in`, l);
       await expect(page).toHaveURL(`/${l}`);
-      for (const p of ["", "/account", "/supplier/start", "/admin"]) await inspect(page, p, l, size);
+      for (const p of ["", "/account", "/supplier/start"]) await inspect(page, p, l, size);
       await page.goto(`/${l}/supplier/start`);
       await page.getByLabel(texts[l].supplier.company).fill(l === "ar" ? "مصنع النيل للكابات" : "Nile Cap Factory");
       await page.getByRole("button", { name: texts[l].supplier.startButton }).click();
       await expect(page.getByRole("heading", { level: 1 })).toContainText(/Nile|النيل/);
-      await inspect(page, "/supplier", l, size);
+      for (const p of ["/supplier", "/supplier/application", "/supplier/application/company", "/supplier/application/production", "/supplier/application/files", "/supplier/verification"]) await inspect(page, p, l, size);
+    });
+    test("supplier pages at every stage", async ({ page, account }) => {
+      const [email, admin] = [await account(), await account({ admin: true })];
+      const { application, supplier } = await company(email, "applied");
+      await signIn(page, email, `/${l}/sign-in`, l);
+      await expect(page).toHaveURL(`/${l}`);
+      const show = async (name: string, path = "/supplier") => inspect(page, path, l, size, name);
+      await show("applied");
+      await show("locked", "/supplier/application");
+      await service.from("information_requests").insert({ application_id: application, message: "Please send a clearer tax card." });
+      await show("asked");
+      await show("answering", "/supplier/application");
+      await service.from("information_requests").delete().eq("application_id", application);
+      await service.from("applications").update({ status: "interview" }).eq("id", application);
+      const slot = await openSlot(admin, 60 * 24 * 40);
+      await show("choose-time");
+      await show("slots", "/supplier/interview");
+      await service.from("interview_bookings").insert({ slot_id: slot, application_id: application });
+      await show("booked");
+      await service.from("applications").update({ status: "rejected", rejected_from: "interview", rejection_reason: "The samples did not match the photos.", reapply_on: "2026-12-01" }).eq("id", application);
+      await show("rejected");
+      await service.from("applications").update({ status: "approved", decided_at: "2026-12-22" }).eq("id", application);
+      await service.from("supplier_verifications").update({ interview_passed_on: "2026-12-20", quality_passed_on: "2026-12-21", last_checked_on: "2026-12-21" }).eq("supplier_id", supplier);
+      await service.from("supplier_state").update({ approved_at: "2026-12-22" }).eq("supplier_id", supplier);
+      await show("approved");
+      await show("change", "/supplier/verification");
+    });
+    test("admin pages", async ({ page, account }) => {
+      const [email, admin] = [await account(), await account({ admin: true })];
+      const { application, supplier } = await company(email, "applied");
+      await openSlot(admin, 60 * 24 * 41);
+      await signIn(page, admin, `/${l}/sign-in`, l);
+      await expect(page).toHaveURL(`/${l}`);
+      for (const p of ["", "/applications", "/applications?stage=applied", "/interviews", "/suppliers", "/changes", "/accounts", "/log"]) await inspect(page, `/admin${p}`, l, size);
+      await inspect(page, `/admin/applications/${application}`, l, size, "admin-applied");
+      await service.from("applications").update({ status: "interview" }).eq("id", application);
+      await inspect(page, `/admin/applications/${application}`, l, size, "admin-interview");
+      await page.getByRole("button", { name: texts[l].admin.reject }).click();
+      await inspect(page, null, l, size, "reject-dialog");
+      await service.from("applications").update({ status: "approved", decided_at: "2026-12-22" }).eq("id", application);
+      await service.from("supplier_state").update({ approved_at: "2026-12-22" }).eq("supplier_id", supplier);
+      const { data } = await service.from("supplier_change_requests").insert({ supplier_id: supplier, legal_name: "Nile Caps and Hats LLC", factory_address: "40 New Road, Giza" }).select("id").single();
+      await inspect(page, `/admin/suppliers/${supplier}`, l, size, "admin-supplier");
+      await inspect(page, `/admin/changes/${data!.id}`, l, size, "admin-change");
     });
   });
 }

@@ -1,7 +1,7 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { type ComponentProps, createContext, type ReactNode, useActionState, useContext, useEffect, useId, useRef, useState } from "react";
-import type { FormState } from "@/lib/actions";
+import { type ComponentProps, createContext, Fragment, type ReactNode, useActionState, useContext, useEffect, useId, useRef, useState } from "react";
+import type { FormState } from "@/lib/action-result";
 import { ErrorIcon } from "./icons";
 import { Banner } from "./ui";
 
@@ -19,11 +19,13 @@ export function Form({ action, hidden, saved, children }: { action: Action; hidd
   }, [state]);
   return (
     <FormContext value={{ state, pending }}>
-      <form ref={ref} action={submit} className="form" noValidate onSubmit={(e) => { if (pending) e.preventDefault(); }}>
+      <form ref={ref} action={submit} className="form" noValidate
+        // React empties a form after every action, which would undo choices in selects and checkboxes. The fields keep their own values.
+        onReset={(e) => e.preventDefault()} onSubmit={(e) => { if (pending) e.preventDefault(); }}>
         {state.error && <Banner kind="error">{t(state.error)}</Banner>}
         {state.saved && saved && !pending && <Banner kind="success">{saved}</Banner>}
         {Object.entries(hidden ?? {}).map(([k, v]) => v !== undefined && <input key={k} type="hidden" name={k} value={v} />)}
-        {children}
+        <Fragment key={state.done}>{children}</Fragment>
       </form>
     </FormContext>
   );
@@ -55,19 +57,20 @@ export function Field({ name, label, help, rule, initial = "", ...input }: Field
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      <input {...input} id={id} name={name} className="input" value={f.value} onChange={(e) => f.onChange(e.target)} onBlur={(e) => f.onBlur(e.target)}
+      {/* An English address inside an Arabic page keeps its own order. */}
+      <input dir={f.value ? "auto" : undefined} {...input} id={id} name={name} className="input" value={f.value} onChange={(e) => f.onChange(e.target)} onBlur={(e) => f.onBlur(e.target)}
         aria-invalid={f.error ? true : undefined} aria-describedby={f.error || help ? `${id}-help` : undefined} />
       <Help id={`${id}-help`} error={f.error} help={help} />
     </div>
   );
 }
 
-export function TextArea({ name, label, help, rule, maxLength }: { name: string; label: string; help?: string; rule?: ValidationKey; maxLength?: number }) {
-  const id = useId(), f = useField(name, "", rule);
+export function TextArea({ name, label, help, rule, maxLength, initial = "" }: { name: string; label: string; help?: string; rule?: ValidationKey; maxLength?: number; initial?: string }) {
+  const id = useId(), f = useField(name, initial, rule);
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      <textarea id={id} name={name} className="input" maxLength={maxLength} value={f.value} onChange={(e) => f.onChange(e.target)}
+      <textarea dir={f.value ? "auto" : undefined} id={id} name={name} className="input" maxLength={maxLength} value={f.value} onChange={(e) => f.onChange(e.target)}
         aria-invalid={f.error ? true : undefined} aria-describedby={f.error || help ? `${id}-help` : undefined} />
       <Help id={`${id}-help`} error={f.error} help={help} />
     </div>
@@ -104,22 +107,44 @@ export function CheckField({ name, children }: { name: string; children: ReactNo
   );
 }
 
-export function SelectField({ name, label, initial, options }: { name: string; label: string; initial: string; options: { value: string; label: string }[] }) {
+export function SelectField({ name, label, initial, options, placeholder, help }: { name: string; label: string; initial: string; options: { value: string; label: string }[]; placeholder?: string; help?: string }) {
   const id = useId(), f = useField(name, initial);
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      <select id={id} name={name} className="input" value={f.value} onChange={(e) => f.setValue(e.target.value)}>
+      <select id={id} name={name} className="input" value={f.value} onChange={(e) => f.setValue(e.target.value)}
+        aria-invalid={f.error ? true : undefined} aria-describedby={f.error || help ? `${id}-help` : undefined}>
+        {placeholder && <option value="">{placeholder}</option>}
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
+      <Help id={`${id}-help`} error={f.error} help={help} />
     </div>
   );
 }
 
-export function Submit({ children, kind = "primary", block = false }: { children: ReactNode; kind?: "primary" | "secondary" | "danger"; block?: boolean }) {
+export function CheckGroup({ name, legend, initial, options }: { name: string; legend: string; initial: string[]; options: { value: string; label: string }[] }) {
+  const { state } = useContext(FormContext);
+  const [chosen, setChosen] = useState(state.values?.[name]?.split(",") ?? initial);
+  return (
+    <fieldset className="group">
+      <legend className="text-label">{legend}</legend>
+      <div className="checks">
+        {options.map((o) => (
+          <label key={o.value} className="check">
+            <input type="checkbox" name={name} value={o.value} checked={chosen.includes(o.value)}
+              onChange={(e) => setChosen(e.target.checked ? [...chosen, o.value] : chosen.filter((v) => v !== o.value))} />
+            {o.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+export function Submit({ children, kind = "primary", block = false, disabled }: { children: ReactNode; kind?: "primary" | "secondary" | "danger"; block?: boolean; disabled?: boolean }) {
   const { pending } = useContext(FormContext);
   return (
-    <button type="submit" className={`btn btn--${kind}${block ? " btn--block" : ""}`} aria-busy={pending || undefined}>
+    <button type="submit" className={`btn btn--${kind}${block ? " btn--block" : ""}`} aria-busy={pending || undefined} disabled={disabled}>
       {pending && <span className="spinner" aria-hidden="true" />}{children}
     </button>
   );

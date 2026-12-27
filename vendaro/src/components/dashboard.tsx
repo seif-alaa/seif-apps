@@ -1,0 +1,34 @@
+import { getTranslations } from "next-intl/server";
+import type { ReactNode } from "react";
+import { Link } from "@/i18n/navigation";
+import { getSession } from "@/lib/session";
+import { ApplicationIcon, CalendarIcon, ChangeIcon, FactoryIcon, GridIcon, HistoryIcon, ShieldIcon, UserIcon, UserXIcon } from "./icons";
+import { LanguageSwitch } from "./language-switch";
+import { Header } from "./shell";
+import { Logo } from "./ui";
+
+const areas = {
+  supplier: [["/supplier", "overview", GridIcon], ["/supplier/application", "application", ApplicationIcon], ["/supplier/verification", "verification", ShieldIcon], ["/account", "account", UserIcon]],
+  admin: [["/admin", "overview", GridIcon], ["/admin/applications", "applications", ApplicationIcon], ["/admin/interviews", "interviews", CalendarIcon], ["/admin/suppliers", "suppliers", FactoryIcon],
+    ["/admin/changes", "changes", ChangeIcon], ["/admin/accounts", "accounts", UserXIcon], ["/admin/log", "log", HistoryIcon], ["/account", "account", UserIcon]],
+} as const;
+const ownerOnly = ["/supplier/application", "/supplier/verification"];
+
+/** Side menu on wide screens. Below 1024px the same links are in the header menu. */
+export async function Dashboard({ area, current, children }: { area: keyof typeof areas; current: string; children: ReactNode }) {
+  const [t, c, session] = await Promise.all([getTranslations("nav"), getTranslations("common"), getSession()]);
+  const items = areas[area].filter(([href]) => session?.membership?.role === "owner" || !ownerOnly.includes(href));
+  return (
+    <>
+      <div className="only-mobile"><Header area={items.map(([href, key]) => ({ href, label: t(key), current: href === current }))} /></div>
+      <div className="dash" style={{ flex: 1 }}>
+        <nav className="side on-inverse" aria-label={c("mainNav")}>
+          <Logo inverse />
+          {items.map(([href, key, Icon]) => <Link key={href} href={href} aria-current={href === current ? "page" : undefined}><Icon />{t(key)}</Link>)}
+          <LanguageSwitch className="" />
+        </nav>
+        <main id="main" className="dash-main">{children}</main>
+      </div>
+    </>
+  );
+}

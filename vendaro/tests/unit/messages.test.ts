@@ -23,6 +23,14 @@ describe("texts", () => {
   it("use Western digits and never say MOQ in Arabic", () => { for (const v of A.values()) expect(v).not.toMatch(/[٠-٩]|MOQ/); });
 });
 
+it("the browser receives every group of texts that client components use", () => {
+  const sent = /messages=\{\{([^}]*)\}\}/.exec(readFileSync(join(root, "src/app/[locale]/layout.tsx"), "utf8"))![1]!.split(",").map((x) => x.trim());
+  const used = files(join(root, "src")).filter((f) => f.endsWith(".tsx")).map((f) => readFileSync(f, "utf8")).filter((s) => s.startsWith('"use client"'))
+    .flatMap((s) => [...s.matchAll(/useTranslations\("(\w+)"\)/g)].map((m) => m[1]!));
+  expect(used.length).toBeGreaterThan(3);
+  for (const name of used) expect(sent, name).toContain(name);
+});
+
 describe("brand rules", () => {
   const code = [...files(join(root, "src")), ...files(join(root, "messages"))];
   it("the name is typed nowhere", () => { for (const f of code) { const s = readFileSync(f, "utf8"); expect(s.includes(brand.name) || s.includes(brand.nameAr), f).toBe(false); } });

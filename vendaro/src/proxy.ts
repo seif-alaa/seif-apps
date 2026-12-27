@@ -14,6 +14,7 @@ export default async function proxy(request: NextRequest) {
   const refreshed: { name: string; value: string; options: object }[] = [];
   let extra: Record<string, string> = {};
   const supabase = createServerClient(supabaseUrl(), supabaseKey(), {
+    global: { fetch: (input, init) => fetch(input, { ...init, signal: AbortSignal.timeout(10_000) }) },
     cookieOptions: sessionCookie(),
     cookies: {
       getAll: () => request.cookies.getAll(),
@@ -24,7 +25,11 @@ export default async function proxy(request: NextRequest) {
       },
     },
   });
-  await supabase.auth.getClaims();
+  try {
+    await supabase.auth.getClaims();
+  } catch (error) {
+    console.error("refresh session", error instanceof Error ? error.message : error); // public pages stay up
+  }
   const response = intl(request);
   for (const c of refreshed) response.cookies.set(c.name, c.value, c.options);
   for (const [k, v] of Object.entries(extra)) response.headers.set(k, v);

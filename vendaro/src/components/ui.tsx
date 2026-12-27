@@ -5,7 +5,8 @@ import iconDark from "@brand/logos/icon-dark.svg";
 import iconLight from "@brand/logos/icon-light.svg";
 import { Link } from "@/i18n/navigation";
 import { brandName } from "@/lib/brand";
-import { ErrorIcon, InfoIcon, SuccessIcon, WarningIcon } from "./icons";
+import { timeOf, zone } from "@/lib/time";
+import { CheckIcon, ErrorIcon, InfoIcon, SuccessIcon, WarningIcon } from "./icons";
 
 export function Logo({ inverse = false }: { inverse?: boolean }) {
   return (
@@ -41,6 +42,17 @@ export function Empty({ icon, title, body, children, level: Level = "h2" }: { ic
 
 /** Day, month, year in both languages, with Western digits. */
 export function DateText({ value }: { value: string }) {
-  const text = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(value));
+  const text = new Intl.DateTimeFormat("en-GB", { timeZone: zone, day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(value));
   return <time className="num" dir="ltr" dateTime={value}>{text}</time>;
+}
+export function DateTimeText({ value }: { value: string }) {
+  return <><DateText value={value} />{" "}<time className="num" dir="ltr" dateTime={value}>{timeOf(value)}</time></>;
+}
+/** Status in words. Colour and tick only repeat it. */
+export function Tag({ kind, children }: { kind?: "success" | "warning" | "error"; children: ReactNode }) {
+  return <span className={kind ? `tag tag--${kind}` : "tag"}>{kind === "success" && <CheckIcon size="sm" />}{children}</span>;
+}
+/** Label and value pairs. A missing value hides its row. */
+export function Details({ rows }: { rows: [label: string, value: ReactNode][] }) {
+  return <dl className="details">{rows.filter(([, v]) => v !== null && v !== undefined && v !== "").map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
 }
