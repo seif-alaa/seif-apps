@@ -13,7 +13,7 @@ const home = { buyer: "/messages", supplier: "/supplier/messages" };
 export async function ConversationRows({ side, items }: { side: Side; items: ConversationRow[] }) {
   const t = await getTranslations("messages");
   return items.map((c) => {
-    const name = c.name ?? t("noName");
+    const name = c.name ?? t(c.deleted ? "deletedName" : "noName");
     return (
       <Link key={c.id} className="notice" href={`${home[side]}/${c.id}`} prefetch={false}>
         <span className="avatar" aria-hidden="true">{[...name][0]}</span>

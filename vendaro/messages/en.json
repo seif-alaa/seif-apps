@@ -218,7 +218,8 @@
     "paidOnline": "This subscription is paid online, so it cannot be changed here.",
     "cardNumber": "That looks like a card number. Never write one here. Use the transfer reference.",
     "alreadyClaimed": "We are already checking a payment from you.",
-    "claimOpen": "The supplier reported a payment. Confirm or refuse it first."
+    "claimOpen": "The supplier reported a payment. Confirm or refuse it first.",
+    "isAdmin": "This person is an admin. Remove them as an admin first."
   },
   "terms": {
     "title": "Read and accept the terms",
@@ -521,7 +522,12 @@
     "payEn": "How to pay outside the site, English",
     "payAr": "How to pay outside the site, Arabic",
     "payHelp": "Only suppliers see this. Leave both empty to hide this way of paying.",
-    "isExample": "These are example values. Set your own before launch."
+    "isExample": "These are example values. Set your own before launch.",
+    "deleteAccount": "Delete account",
+    "deleteAccountTitle": "Delete the account of {name}?",
+    "keepAccount": "Keep account",
+    "deleteAccountBody": "Their name, email, phone, requests and saved items are deleted. Messages they sent stay with the other side, without a name. This cannot be undone.",
+    "deleteOwnerBody": "This person owns a supplier. If nobody else owns it, the supplier is closed for good and its documents are deleted. Their name, email, phone and requests are deleted too. Messages stay with the other side. This cannot be undone."
   },
   "emails": {
     "confirmationSubject": "Confirm your email for [brand]",
@@ -753,7 +759,9 @@
     "request_unmatched": "Removed a supplier from a request",
     "plan_settings_saved": "Changed the subscription settings",
     "payment_recorded": "Confirmed a payment",
-    "payment_refused": "Refused a payment"
+    "payment_refused": "Refused a payment",
+    "account_deleted": "Deleted an account",
+    "admin_removed": "Admin removed"
   },
   "catalog": {
     "placeholder": "Search products or suppliers",
@@ -1050,7 +1058,9 @@
     "closedOn": "Closed on",
     "privateAgain": "This report is closed, so the messages are private again.",
     "reopen": "Open the conversation again",
-    "reportedOn": "Sent on"
+    "reportedOn": "Sent on",
+    "deletedName": "Deleted account",
+    "stateGone": "This account was deleted. You can read the messages, but not send new ones."
   },
   "requests": {
     "title": "Your requests",

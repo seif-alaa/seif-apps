@@ -124,3 +124,5 @@ a.tab { text-decoration: none; }
   body:has(.act) { padding-block-end: calc(68px + env(safe-area-inset-bottom)); }
   html:has(.act) { scroll-padding-block-end: calc(68px + var(--space-4)); }
 }
+/* A dialog opened from a table cell would keep the cell's text on one line. */
+.dialog { white-space: normal; text-align: start; }

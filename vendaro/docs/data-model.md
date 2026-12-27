@@ -5,13 +5,13 @@ The rules live in `supabase/migrations/` and are proved by `supabase/tests/`. Th
 | Mark | Meaning |
 | --- | --- |
 | A | Table, access rules and tests exist now |
-| B to E | Added in that phase |
+| B to F | Added in that phase |
 
 ## People
 - **profiles** (A): name, company, phone, language. Readable by its owner and admins. Email stays in the login system.
 - **admins** (A): no account can write to it, admins included. Only `npm run admin:create`.
 - **legal_documents, terms_acceptances** (A): which version was accepted, when, in which language. A new version asks again.
-- **account_deletion_requests** (A): one open request per person. Carrying it out means anonymising: messages stay with the other side without a name.
+- **account_deletion_requests** (A): one open request per person. `delete_account()` (F) carries it out. The login goes, and the profile stays only if messages hang on it, empty and marked `deleted_at`.
 - **blocks, notification_preferences** (D).
 
 ## Places and categories (A)
@@ -64,7 +64,7 @@ After approval, legal name, factory address, track and documents change only thr
 - **conversation_reads** (D): how far each person has read. Unread counts come from it.
 - **conversation_blocks** (D): one row per side. Either row pauses the conversation for both.
 - **conversation_reports** (D): who reported, why, and how it was closed. `read_reported_conversation()` writes the log entry and then returns the messages. It works only while the report is open.
-- `app.conversation_state()` answers open, suspended, closed or blocked. Every write asks it.
+- `app.conversation_state()` answers open, gone (an account was deleted), suspended, closed or blocked. Every write asks it.
 - `conversation_view()` returns names only. No email or phone is ever returned.
 - **app.reply_times** (D): one row per answered wait. `app.reply_minutes()` is the only definition of the usual reply time.
 - **visitor_drafts** (D): what a visitor wrote before signing in, for 7 days. No access except the server.
@@ -80,4 +80,4 @@ After approval, legal name, factory address, track and documents change only thr
 Calculated from real rows: searches with no results (C), messages sent, reply rate and reply time (D), applications by stage (B).
 
 ## System
-**admin_log, rate_limits** (A). Rate limit keys are hashed.
+**admin_log, rate_limits** (A). Rate limit keys are hashed. **app.file_removals** (F): files the server must still delete.

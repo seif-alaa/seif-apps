@@ -14,7 +14,8 @@ npm run dev          # http://localhost:3000, emails at http://127.0.0.1:54324
 | `npm run lint`, `npm run typecheck`, `npm test` | Code, types, unit tests |
 | `npm run test:db` | Permission and rule tests in the database |
 | `npm run build` then `npm run test:e2e` | Browser tests on the production build. First time: `npx playwright install chromium` |
-| `npm run admin:create -- email` | Makes a confirmed account an admin. The only way |
+| `npm run admin:create -- email`, `admin:remove` | Makes a confirmed account an admin, or takes it back. The only way |
+| `npm run backup`, `npm run restore -- backups/<name>` | Database and files. Restore only into an empty database. Details in `docs/deployment.md` |
 | `npm run demo:remove` | Removes everything demo:add made |
 | `npm run db:types` | After a migration. `npm run setup` applies new migrations and keeps the data |
 | `npm run brand:build` | After editing `brand.json` or the `emails` texts. Then restart the database: `npm run db:stop`, `npm run setup` |
@@ -26,7 +27,7 @@ If the image registry refuses downloads, set `SUPABASE_INTERNAL_IMAGE_REGISTRY=d
 - Design: `brand/DESIGN.md` wins over everything else in `brand/`. Use its classes and tokens. `src/app/app.css` is layout glue only.
 - Texts: `messages/en.json` and `messages/ar.json`. Write `[brand]` for the name. Lint rejects words in components.
 - Permissions live in the database. A new table needs: RLS on, revoke all, explicit grants, policies, tests. Helpers are in the private `app` schema.
-- `app.supplier_access()` is the only definition of public, expired, suspended. Never copy it.
+- The view `app.access` is the only definition of public, expired, suspended. `app.supplier_access()` reads it for one supplier. For a list, join the view: calling the function per row is slow.
 - `serviceDb()` bypasses every rule. Use it only where there is no user.
 - Never return an email or phone to another person. A pgTAP test lists the only tables that may hold them.
 - Every screen: loading, empty and error states, 375, 768 and 1280px, both languages, keyboard, one blue button.
@@ -45,6 +46,10 @@ If the image registry refuses downloads, set `SUPABASE_INTERNAL_IMAGE_REGISTRY=d
 - Online payment: `src/lib/payments.ts` holds the provider interface. A new provider: one object there, `PAYMENT_PROVIDER`, its messages to `/api/payments/<name>`. Only `apply_payment_event()` changes a plan, after the signature check, and only the server may call it.
 - Card details never reach us: people type them on the provider's page. The database refuses anything that looks like a card number.
 - An UPDATE in a function called through the API needs a WHERE, even for a one-row table. pgTAP does not notice this, page tests do.
+- Script policy: `src/proxy.ts` gives each page a one-time code (`src/lib/content-policy.ts`). A script, font or picture from another address needs a change there. Page tests fail when the browser blocks something.
+- `09_hardening.test.sql` lists every function and table visitors may use. A new public one must be added there on purpose.
+- Deleting rows that have files: call `app.remove_files()` in the same function. The server deletes the files within a minute.
+- Deleting a login, from anywhere, runs `app.forget_person()`. A new table with personal details must be cleaned there.
 - No invented numbers. Hide what has no data.
 - No model names in commits or code.
 
@@ -57,6 +62,7 @@ If the image registry refuses downloads, set `SUPABASE_INTERNAL_IMAGE_REGISTRY=d
 - No real payment provider yet. `PAYMENT_PROVIDER=test` is a practice page that works on localhost only. Without a provider suppliers pay outside the site, press "I have paid", and an admin confirms or refuses.
 - Paid months are added after the free or paid time that is left. A new price does not change an online subscription that is running.
 - Online plans get one extra day for the renewal message. Cancelled: public until the paid date. Cancelled while a payment is failing: hidden at once.
+- Account deletion: only after the person asked, and an admin carries it out. Messages stay without a name. If the person was the only owner, the company closes for good. It keeps its name, products and payments when it has conversations or payments, else it is deleted.
 - A reminder goes out once, five days before a plan ends that will not renew. Only the owner sees and pays the subscription.
 - Filters live in the address (`src/lib/filters.ts`). Category pages and "all" are for search engines, other filter combinations are not. Demo entries never are.
 - Views and searches are counted by the server after the page is sent (`src/lib/stats.ts`), once per visitor in a while. No person is stored. Searches that look like an email or phone are skipped.
@@ -77,6 +83,4 @@ If the image registry refuses downloads, set `SUPABASE_INTERNAL_IMAGE_REGISTRY=d
 - Sessions are in httpOnly cookies, so sign-in runs on the server. Rate limits are ours (`src/lib/rate-limit.ts`), because the login server sees one address for everybody.
 
 ## Phases
-A foundation (done), B applications (done), C products and search (done), D messaging, notifications and requests (done), E subscriptions (done), F hardening and deployment guide. Stop after each one and report.
-
-For the deployment guide (F): database and file backups with a restore test; the host must overwrite `X-Forwarded-For`, because rate limits trust it; login server limits per address must be raised for the site's server; real email sender (`SMTP_URL`, `EMAIL_FROM`, and the login server); the payment provider the owner chooses, with its keys and message address; a server that stays on, because it sends the emails and holds live connections; final legal texts.
+A foundation, B applications, C products and search, D messaging, notifications and requests, E subscriptions, F hardening, speed and deployment guide. All done. Nothing is deployed: `docs/deployment.md` says how.

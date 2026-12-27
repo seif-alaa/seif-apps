@@ -38,6 +38,18 @@ async function tidy() {
   if (error) throw new Error(error.message);
 }
 
+/** Files whose rows are gone. A file that fails is tried again next time. */
+async function files() {
+  const db = serviceDb(), { data, error } = await db.rpc("files_to_remove");
+  if (error) throw new Error(error.message);
+  for (const [bucket, list] of Object.entries(Object.groupBy(data, (f) => f.bucket))) {
+    const paths = list!.map((f) => f.path), gone = await db.storage.from(bucket).remove(paths);
+    if (gone.error) { console.error("remove files", bucket, gone.error.message); continue; }
+    const done = await db.rpc("files_removed", { p_bucket: bucket, p_paths: paths });
+    if (done.error) throw new Error(done.error.message);
+  }
+}
+
 const repeat = (what: string, run: () => Promise<void>, seconds: number) => {
   const next = () => setTimeout(() => run().catch((e: unknown) => console.error(what, e instanceof Error ? e.message : e)).finally(next), seconds * 1000).unref();
   next();
@@ -46,5 +58,6 @@ export function startJobs() {
   if (!Object.values(channels).some((c) => c.ready())) console.warn("Emails are off: set SMTP_URL and EMAIL_FROM.");
   repeat("deliver", sendDue, 10);
   repeat("plans", plans, 60);
+  repeat("files", files, 20);
   repeat("tidy", tidy, 3600);
 }

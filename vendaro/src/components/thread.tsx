@@ -108,7 +108,7 @@ export function Thread({ view: first, messages: start, product: about }: { view:
   }
 
   const time = (at: string) => <time className="num" dir="ltr" dateTime={at}>{timeOf(at)}</time>;
-  const name = view.name ?? t("noName"), bubble = (m: { body: string; product?: Product | null; files?: Message["files"]; request?: Message["request"] }, mine: boolean) => (
+  const name = view.name ?? t(view.deleted ? "deletedName" : "noName"), bubble = (m: { body: string; product?: Product | null; files?: Message["files"]; request?: Message["request"] }, mine: boolean) => (
     <div className={`msg msg--${mine ? "out" : "in"}`}>
       <span className="sr-only">{mine ? t("you") : name}: </span>
       {m.request && <p className="text-caption">{t("aboutRequest")} {view.side === "buyer" ? <Link href={`/requests/${m.request.id}`}><bdi>{m.request.product}</bdi></Link> : <bdi>{m.request.product}</bdi>}</p>}
@@ -162,7 +162,7 @@ export function Thread({ view: first, messages: start, product: about }: { view:
       <form className="composer" onSubmit={(x) => { x.preventDefault(); send(); }}
         onDragOver={(x) => { if (open && x.dataTransfer.types.includes("Files")) x.preventDefault(); }}
         onDrop={(x) => { if (!open || !x.dataTransfer.files.length) return; x.preventDefault(); const next = choose(files, [...x.dataTransfer.files]); setFiles(next.files); setProblem(next.error); }}>
-        {!open && <p className="text-body-sm is-secondary composer-note" role="status">{t(view.blockedByMe ? "stateBlockedByMe" : view.state === "suspended" ? "stateSuspended" : view.state === "closed" ? "stateClosed" : "stateBlocked")}</p>}
+        {!open && <p className="text-body-sm is-secondary composer-note" role="status">{t(view.blockedByMe ? "stateBlockedByMe" : view.state === "gone" ? "stateGone" : view.state === "suspended" ? "stateSuspended" : view.state === "closed" ? "stateClosed" : "stateBlocked")}</p>}
         {open && product && <div className="composer-about"><AboutProduct p={product} /><button type="button" className="icon-btn" aria-label={t("dropProduct")} onClick={() => setProduct(undefined)}><CloseIcon /></button></div>}
         <ChosenFiles files={files} remove={(i) => setFiles(files.filter((_, x) => x !== i))} />
         {problem && <p className="help help--error" role="alert"><ErrorIcon size="sm" /><span>{e(problem)}</span></p>}

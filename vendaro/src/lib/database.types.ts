@@ -733,14 +733,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "company_name": string | null,"created_at": string,"display_name": string | null,"id": string,"locale": string,"phone": string | null,"updated_at": string
+                    "company_name": string | null,"created_at": string,"deleted_at": string | null,"display_name": string | null,"id": string,"locale": string,"phone": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "company_name"?: string | null,"created_at"?: string,"display_name"?: string | null,"id": string,"locale"?: string,"phone"?: string | null,"updated_at"?: string
+                    "company_name"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"display_name"?: string | null,"id": string,"locale"?: string,"phone"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "company_name"?: string | null,"created_at"?: string,"display_name"?: string | null,"id"?: string,"locale"?: string,"phone"?: string | null,"updated_at"?: string
+                    "company_name"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"display_name"?: string | null,"id"?: string,"locale"?: string,"phone"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1081,14 +1081,14 @@ isOneToOne: true
                   ]
                 },"supplier_state": {
                   Row: {
-                    "approved_at": string | null,"recheck_on": string | null,"supplier_id": string,"suspended_at": string | null,"suspended_reason": string | null
+                    "approved_at": string | null,"deleted_at": string | null,"recheck_on": string | null,"supplier_id": string,"suspended_at": string | null,"suspended_reason": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "approved_at"?: string | null,"recheck_on"?: string | null,"supplier_id": string,"suspended_at"?: string | null,"suspended_reason"?: string | null
+                    "approved_at"?: string | null,"deleted_at"?: string | null,"recheck_on"?: string | null,"supplier_id": string,"suspended_at"?: string | null,"suspended_reason"?: string | null
                   }
                   Update: {
-                    "approved_at"?: string | null,"recheck_on"?: string | null,"supplier_id"?: string,"suspended_at"?: string | null,"suspended_reason"?: string | null
+                    "approved_at"?: string | null,"deleted_at"?: string | null,"recheck_on"?: string | null,"supplier_id"?: string,"suspended_at"?: string | null,"suspended_reason"?: string | null
                   }
                   Relationships: [
                     {
@@ -1367,11 +1367,22 @@ isOneToOne: false
 "decide_payment":
 { Args: { "p_payment": string,"p_reason"?: string,"p_received": boolean }; Returns: undefined
                            },
+"delete_account":
+{ Args: { "p_request": string }; Returns: undefined
+                           },
 "delete_product":
 { Args: { "p_product": string }; Returns: (string)[]
                            },
 "end_supplier_plan":
 { Args: { "p_supplier": string }; Returns: undefined
+                           },
+"files_removed":
+{ Args: { "p_bucket": string,"p_paths": (string)[] }; Returns: undefined
+                           },
+"files_to_remove":
+{ Args: { "p_limit"?: number }; Returns: {
+              "bucket": string,"path": string
+            }[]
                            },
 "finish_delivery":
 { Args: { "p_error"?: string,"p_id": string }; Returns: undefined

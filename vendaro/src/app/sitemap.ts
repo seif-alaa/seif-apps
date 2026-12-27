@@ -6,9 +6,14 @@ export const dynamic = "force-dynamic";
 const fixed = ["", "/categories", "/requests/new", "/search", "/suppliers", "/sign-up", "/supplier/sign-up"];
 /** Only what a visitor may open, without demo entries. The database function applies the same rule as the pages. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const { data, error } = await serviceDb().rpc("sitemap_entries");
-  if (error) console.error("sitemap", error.message);
-  return [...fixed, ...(data ?? []).map((r) => r.path)].flatMap((path) => routing.locales.map((locale) => ({
+  const db = serviceDb(), found: string[] = [], page = 1000; // the most rows the database sends at once
+  for (let from = 0; ; from += page) {
+    const { data, error } = await db.rpc("sitemap_entries").order("path").range(from, from + page - 1);
+    if (error) throw new Error(error.message); // a short list would tell search engines that pages are gone
+    found.push(...data.map((r) => r.path));
+    if (data.length < page) break;
+  }
+  return [...fixed, ...found].flatMap((path) => routing.locales.map((locale) => ({
     url: `${siteUrl()}/${locale}${path}`,
     alternates: { languages: Object.fromEntries(routing.locales.map((l) => [l, `${siteUrl()}/${l}${path}`])) },
   })));

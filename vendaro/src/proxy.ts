@@ -2,9 +2,18 @@ import { createServerClient } from "@supabase/ssr";
 import type { NextRequest } from "next/server";
 import createMiddleware from "next-intl/middleware";
 import { routing } from "./i18n/routing";
+import { pagePolicy } from "./lib/content-policy";
 import { sessionCookie, supabaseKey, supabaseUrl } from "./lib/env";
 
-const intl = createMiddleware(routing);
+const intlMiddleware = createMiddleware(routing);
+/** Every page answer carries a policy with a one-time code. Only scripts with that code run. Next reads it from the request and marks its own. */
+function intl(request: NextRequest) {
+  const policy = pagePolicy(btoa(crypto.randomUUID()), process.env.NODE_ENV === "development");
+  request.headers.set("content-security-policy", policy);
+  const response = intlMiddleware(request);
+  response.headers.set("Content-Security-Policy", policy);
+  return response;
+}
 
 // Chooses the language and keeps the session fresh. It is not the permission check: pages and the database are.
 export default async function proxy(request: NextRequest) {

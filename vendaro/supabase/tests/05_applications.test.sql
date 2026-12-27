@@ -3,6 +3,7 @@ set local client_min_messages = warning;
 truncate conversations, suppliers, sourcing_requests cascade; -- demo data; rolled back at the end
 \ir setup/helpers.psql
 select plan(70);
+update plan_settings set free_days = 0; -- demo data gives free days
 select pg_temp.new_user('owner@test.dev') as owner \gset
 select pg_temp.new_user('staff@test.dev') as staff \gset
 select pg_temp.new_user('rival@test.dev') as rival \gset

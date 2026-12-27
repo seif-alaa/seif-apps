@@ -62,6 +62,8 @@ export async function recordPayment(_: FormState, form: FormData) { return run("
 export async function confirmPayment(_: FormState, form: FormData) { return run("confirm payment", form, null, (db, id) => db.rpc("decide_payment", { p_payment: id, p_received: true })); }
 export async function refusePayment(_: FormState, form: FormData) { return run("refuse payment", form, reasonSchema, (db, id, v) => db.rpc("decide_payment", { p_payment: id, p_received: false, p_reason: v.reason })); }
 
+export async function deleteAccount(_: FormState, form: FormData) { return run("delete account", form, null, (db, id) => db.rpc("delete_account", { p_request: id })); }
+
 export async function saveCategory(_: FormState, form: FormData): Promise<FormState> {
   const id = form.get("id"), values = typed(form, ...Object.keys(categorySchema.shape), "active");
   const parsed = categorySchema.safeParse(values);

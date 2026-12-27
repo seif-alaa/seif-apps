@@ -8,10 +8,10 @@ export type Message = {
   product: { id: string; name: string | null; moq: number | null; unit: string; public: boolean; photo: string | null } | null;
 };
 export type Conversation = {
-  id: string; side: Side; supplierId: string; name: string | null; nameLocale?: string; company?: string | null; public: boolean; state: "open" | "suspended" | "closed" | "blocked";
+  id: string; side: Side; supplierId: string; name: string | null; nameLocale?: string; company?: string | null; deleted?: boolean; public: boolean; state: "open" | "gone" | "suspended" | "closed" | "blocked";
   blockedByMe: boolean; reported: boolean; replyMinutes: number | null;
 };
-export type ConversationRow = { id: string; name: string | null; nameLocale?: string; company?: string | null; at: string; unread: number; last: { body: string; mine: boolean; files: number } | null };
+export type ConversationRow = { id: string; name: string | null; nameLocale?: string; company?: string | null; deleted?: boolean; at: string; unread: number; last: { body: string; mine: boolean; files: number } | null };
 export type Counts = { buyer: number; supplier: number; notifications: number };
 
 const read = <T>({ data, error }: { data: unknown; error: unknown }) => { if (error) throw error; return data as T; };

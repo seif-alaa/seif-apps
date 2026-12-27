@@ -7,6 +7,12 @@ const publicPages = ["", "/sign-in", "/sign-up", "/forgot-password", "/reset-pas
 const shots = process.env.SHOTS;
 
 /** path null: the page as it is now. */
+const refused = new WeakMap<Page, string[]>();
+test.beforeEach(({ page }) => {
+  const list: string[] = [];
+  refused.set(page, list);
+  page.on("console", (m) => { if (/Content Security Policy|hydrat/i.test(m.text())) list.push(m.text()); });
+});
 async function inspect(page: Page, path: string | null, l: string, size: keyof typeof sizes, name = path || "/home") {
   if (path !== null) await page.goto(`/${l}${path}`);
   const where = `${l} ${name} ${size}`;
@@ -24,6 +30,8 @@ async function inspect(page: Page, path: string | null, l: string, size: keyof t
   const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`), where).toEqual([]);
   await flat.evaluate((el) => (el as Element).remove());
+  expect(await page.evaluate(() => [...document.querySelectorAll("dialog[open], dialog[open] .dialog-body")].filter((d) => d.scrollWidth > d.clientWidth + 1).length), `${where}: text cut off in the dialog`).toBe(0);
+  expect(refused.get(page), `${where}: blocked by the browser`).toEqual([]);
   if (shots) await page.screenshot({ path: `${shots}/${l}_${name.replace(/[^a-z-]+/g, "_")}-${size}.png`, fullPage: path !== null });
 }
 
@@ -119,6 +127,17 @@ for (const l of locales) for (const size of Object.keys(sizes) as (keyof typeof 
       await inspect(page, "/requests", l, size, "requests");
       await inspect(page, `/requests/${r!.id}`, l, size, "request");
       await inspect(page, `/products/${product}`, l, size, "product-again");
+    });
+    test("account deletion pages", async ({ page, account }) => {
+      const [admin, seller] = [await account({ admin: true }), await account()], { supplier } = await shop(seller), id = await userId(seller);
+      await talk(admin, seller, supplier);
+      await service.from("profiles").update({ display_name: `Omar ${id.slice(0, 6)}` }).eq("id", id);
+      await service.from("account_deletion_requests").insert({ user_id: id, reason: "We closed the factory." });
+      await signIn(page, admin, `/${l}/sign-in`, l);
+      await expect(page).toHaveURL(`/${l}`);
+      await inspect(page, "/admin/accounts", l, size, "admin-deletion");
+      await page.getByRole("row", { name: new RegExp(id.slice(0, 6)) }).getByRole("button", { name: texts[l].admin.deleteAccount }).click();
+      await inspect(page, null, l, size, "admin-deletion-dialog");
     });
     test("message pages of suppliers and admins", async ({ page, account }) => {
       const [seller, buyer] = [await account({ admin: true }), await account()], { supplier, product, word } = await shop(seller), me = await userId(buyer);
