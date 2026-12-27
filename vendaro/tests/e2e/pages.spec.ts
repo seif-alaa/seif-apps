@@ -1,9 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { company, expect, locales, openSlot, service, shop, signIn, test, texts } from "./helpers";
+import { company, expect, locales, openSlot, service, shop, signIn, talk, test, texts, userId } from "./helpers";
 
 const sizes = { mobile: { width: 375, height: 812 }, tablet: { width: 768, height: 1024 }, desktop: { width: 1280, height: 900 } };
-const publicPages = ["", "/sign-in", "/sign-up", "/forgot-password", "/reset-password", "/check-email", "/auth/confirm", "/supplier/sign-in", "/supplier/sign-up", "/admin/sign-in", "/terms", "/privacy", "/no-such-page"];
+const publicPages = ["", "/sign-in", "/sign-up", "/forgot-password", "/reset-password", "/check-email", "/auth/confirm", "/supplier/sign-in", "/supplier/sign-up", "/admin/sign-in", "/terms", "/privacy", "/requests/new", "/no-such-page"];
 const shots = process.env.SHOTS;
 
 /** path null: the page as it is now. */
@@ -15,7 +15,7 @@ async function inspect(page: Page, path: string | null, l: string, size: keyof t
   await expect(page.locator("h1"), where).toBeVisible();
   await expect(page.locator(".skeleton"), where).toHaveCount(0);
   await expect(page.locator("h1"), where).toHaveCount(1);
-  expect(await page.locator(".btn--primary").count(), `${where}: blue buttons`).toBeLessThanOrEqual(1);
+  expect(await page.locator(`${(await page.locator("dialog[open]").count()) ? "dialog[open] " : ""}.btn--primary:visible`).count(), `${where}: blue buttons`).toBeLessThanOrEqual(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${where}: sideways scroll`).toBeLessThanOrEqual(0);
   await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished))); // colours are measured once a dialog has faded in
   // The tab bar covers whatever is scrolled under it, which is not that link being too small. It is measured in its place at the end.
@@ -88,6 +88,56 @@ for (const l of locales) for (const size of Object.keys(sizes) as (keyof typeof 
       await expect(page.getByRole("button", { name: texts[l].catalog.savedButton })).toBeVisible();
       await inspect(page, "/saved?view=products", l, size, "saved");
       await inspect(page, "", l, size, "home-again");
+    });
+    test("message pages", async ({ page, account }) => {
+      const [seller, buyer] = [await account(), await account()], { supplier, product, word } = await shop(seller), me = await userId(buyer), m = texts[l].messages;
+      await page.goto(`/${l}/products/${product}`);
+      await page.getByRole("button", { name: m.messageSupplier }).click();
+      await inspect(page, null, l, size, "message-dialog");
+      await page.getByLabel(m.yourMessage).fill("500 pieces, cotton twill, by March");
+      await page.getByRole("button", { name: m.signInSend }).click();
+      await expect(page).toHaveURL(/sign-in/);
+      await inspect(page, null, l, size, "sign-in-with-message");
+      await page.context().clearCookies();
+      await signIn(page, buyer, `/${l}/sign-in`, l);
+      await expect(page).toHaveURL(`/${l}`);
+      for (const p of ["/messages", "/notifications", "/requests", "/requests/new"]) await inspect(page, p, l, size, `${p}-empty`);
+      await inspect(page, `/messages/new?supplier=${supplier}&product=${product}&problem=tooFast`, l, size, "message-new");
+      await inspect(page, `/messages/new?supplier=${me}`, l, size, "message-gone");
+      const conversation = await talk(buyer, seller, supplier, product);
+      const { data: r } = await service.from("sourcing_requests").insert({ buyer_id: me, product: `${word} aprons`, quantity: 200, unit: "piece", budget: 4000, currency_code: "EGP", details: "Two pockets." }).select("id").single();
+      await inspect(page, "/messages", l, size, "messages");
+      await inspect(page, "/notifications", l, size, "notifications");
+      await inspect(page, "", l, size, "home-replies");
+      await inspect(page, `/messages/${conversation}?product=${product}`, l, size, "thread");
+      await page.getByRole("button", { name: m.more }).click();
+      await page.getByRole("menuitem", { name: m.report }).click();
+      await inspect(page, null, l, size, "report-dialog");
+      await service.from("conversation_blocks").insert({ conversation_id: conversation, side: "supplier", blocked_by: await userId(seller) });
+      await inspect(page, `/messages/${conversation}`, l, size, "thread-blocked");
+      await inspect(page, "/requests", l, size, "requests");
+      await inspect(page, `/requests/${r!.id}`, l, size, "request");
+      await inspect(page, `/products/${product}`, l, size, "product-again");
+    });
+    test("message pages of suppliers and admins", async ({ page, account }) => {
+      const [seller, buyer] = [await account({ admin: true }), await account()], { supplier, product, word } = await shop(seller), me = await userId(buyer);
+      await signIn(page, seller, `/${l}/sign-in`, l);
+      await expect(page).toHaveURL(`/${l}`);
+      for (const p of ["/supplier/messages", "/supplier/requests"]) await inspect(page, p, l, size, `${p}-empty`);
+      const conversation = await talk(buyer, seller, supplier, product);
+      await service.from("messages").insert({ conversation_id: conversation, sender_side: "buyer", sender_id: me, body: "شكرًا. هل السعر يشمل التطريز؟" });
+      const { data: r } = await service.from("sourcing_requests").insert({ buyer_id: me, product: `${word} aprons`, quantity: 200, unit: "piece" }).select("id").single();
+      await inspect(page, `/admin/requests/${r!.id}`, l, size, "admin-request");
+      await service.from("sourcing_request_matches").insert({ request_id: r!.id, supplier_id: supplier, matched_by: await userId(seller) });
+      const { data: report } = await service.from("conversation_reports").insert({ conversation_id: conversation, reporter_id: me, side: "buyer", reason: "fraud", details: "They asked for money first." }).select("id").single();
+      await inspect(page, "/supplier", l, size, "supplier-waiting");
+      for (const p of ["/supplier/messages", "/supplier/requests", "/admin", "/admin/requests", "/admin/reports"]) await inspect(page, p, l, size);
+      await inspect(page, `/supplier/messages/${conversation}`, l, size, "supplier-thread");
+      await inspect(page, `/supplier/requests/${r!.id}`, l, size, "supplier-request");
+      await inspect(page, `/admin/reports/${report!.id}`, l, size, "admin-report");
+      await page.getByRole("button", { name: texts[l].messages.readButton }).click();
+      await expect(page.getByText("Can you make 500 pieces by March?")).toBeVisible();
+      await inspect(page, null, l, size, "admin-report-read");
     });
     test("product screens", async ({ page, account }) => {
       const email = await account({ admin: true }), { supplier, product } = await shop(email);

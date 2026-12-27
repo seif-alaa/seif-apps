@@ -2,6 +2,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { signIn, signUp } from "@/lib/actions";
 import { CheckField, Field, Form, PasswordField, Submit } from "./form";
+import { SavedDrafts } from "./saved-drafts";
 import { Shell } from "./shell";
 
 type Portal = "buyer" | "supplier" | "admin";
@@ -13,6 +14,7 @@ export function SignInPage({ portal, next }: { portal: Portal; next?: string }) 
     <Shell footer={portal === "buyer"}>
       <div className="narrow">
         <h1 className="text-h1">{title}</h1>
+        {portal !== "admin" && <SavedDrafts />}
         <Form action={signIn} hidden={{ portal, next }}>
           <Field name="email" type="email" dir="ltr" label={t("email")} placeholder={t("emailPlaceholder")} rule="email" autoComplete="username" required />
           <PasswordField />
@@ -40,6 +42,7 @@ export function SignUpPage({ portal }: { portal: Exclude<Portal, "admin"> }) {
           <h1 className="text-h1">{supplier ? t("supplierSignUpTitle") : t("signUpTitle")}</h1>
           <p className="is-secondary">{supplier ? t("supplierSignUpBody") : t("signUpBody")}</p>
         </div>
+        <SavedDrafts />
         <Form action={signUp} hidden={{ portal }}>
           <Field name="name" label={t("name")} help={t("nameHelp")} rule="name" autoComplete="name" maxLength={80} required />
           <Field name="email" type="email" dir="ltr" label={t("email")} placeholder={t("emailPlaceholder")} help={t("emailHelp")} rule="email" autoComplete="username" required />

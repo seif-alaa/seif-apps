@@ -23,5 +23,5 @@ function Inner({ kind, saved, name, wide }: Props) {
   // Shows the new state at once. The page confirms it.
   const on = pending ? !saved : saved;
   if (!wide) return <button className="icon-btn save" aria-pressed={on} aria-label={t("saveItem", { name })}><HeartIcon /></button>;
-  return <button className={`btn btn--${wide} btn--block`} aria-pressed={on}><HeartIcon />{on ? t("savedButton") : kind === "product" ? t("saveProduct") : t("saveSupplier")}</button>;
+  return <button className={`btn btn--${wide} btn--block`} aria-pressed={on}><HeartIcon /><span>{on ? t("savedButton") : kind === "product" ? t("saveProduct") : t("saveSupplier")}</span></button>;
 }

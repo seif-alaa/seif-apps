@@ -32,11 +32,15 @@ If the image registry refuses downloads, set `SUPABASE_INTERNAL_IMAGE_REGISTRY=d
 - Every screen: loading, empty and error states, 375, 768 and 1280px, both languages, keyboard, one blue button.
 - `loading.tsx` belongs under `(private)` only. Above a public page it turns 404 into 200. Public pages use `<Suspense>` around the slow part.
 - Actions on suppliers and applications are database functions that check the person and the stage. Server actions only validate and translate errors (`src/lib/action-result.ts`).
-- Uploads go through `/api/supplier-files` only: checked by content, images redrawn as WebP. Private files are read through `/api/files`.
+- Uploads go through `/api/supplier-files`, `/api/messages` and `/api/request-files` only: checked by content, images redrawn as WebP. Private files are read through `/api/files`.
 - A client component's group of texts must be in the list in `src/app/[locale]/layout.tsx`. A unit test checks.
 - What buyers see comes from the functions `search_products`, `search_suppliers`, `product_page`, `supplier_page`. They return names, never contact details. New search words: change `app.words()` and the two `index_` functions together, then test spelling in both languages.
 - Photos are never public files or `next/image`: `/api/files` asks the database each time, so a hidden supplier's photos stop too.
 - A form must not move while it is being pressed: `afterPress` in `form.tsx` holds back error lines, or the click is lost.
+- Messages are written only by `send_message()` in the database. The key of a message makes a second try harmless, so always send the same key again.
+- Live updates: the database announces ids only, on a private channel per person. `/api/live` listens with that person's session and passes them on. `useNews` in `src/components/live.tsx` is the only listener in the page.
+- A new notification: a row in `notification_kinds`, a call to `app.notify()`, texts in `notices`, a path in `src/lib/notices.ts`. Emails never contain the text of a message.
+- A new channel such as WhatsApp: a row in `notification_channels` and a sender in `src/lib/channels.ts` with the same name.
 - No invented numbers. Hide what has no data.
 - No model names in commits or code.
 
@@ -48,18 +52,23 @@ If the image registry refuses downloads, set `SUPABASE_INTERNAL_IMAGE_REGISTRY=d
 - Until Phase E an admin sets a supplier's plan by hand on the supplier page (free period, or paid outside the site), and the plan ends by itself.
 - Filters live in the address (`src/lib/filters.ts`). Category pages and "all" are for search engines, other filter combinations are not. Demo entries never are.
 - Views and searches are counted by the server after the page is sent (`src/lib/stats.ts`), once per visitor in a while. No person is stored. Searches that look like an email or phone are skipped.
-- "Save" is the blue button on product and supplier pages until messaging arrives in D. "Fastest reply" sorting also needs D.
+- "Message supplier" is the blue button on product and supplier pages, "Message again" once there is a conversation. Below 1024px it sits in the bar at the bottom.
+- A visitor's message or request is kept in `visitor_drafts` for 7 days and sent right after sign-in (`src/lib/drafts.ts`). The cookie holds random ids only. Files are added after sign-in.
+- One email per conversation until it is read, or one a day: 2 minutes after a message, 30 minutes after news from a saved supplier. The server itself sends them every 10 seconds (`src/lib/jobs.ts`), several servers can run at once.
+- Limits: 30 messages in 5 minutes, 20 new conversations and 10 requests a day, 5 files of 10 MB per message.
+- An admin reads a conversation only while its report is open, with a button. Each press is a log entry.
+- Suppliers matched to a request see it without the buyer's name. The name appears when they answer.
 - Free period: days from approval, set by the admin, can be extended. Failed payment: 7 days of grace. Reapply after 30 days by default.
 - Approval needs both checks recorded with a date and a private note. Payment is not looked at. An approved supplier without a plan is not public.
 - After a rejection the answers carry over to the next attempt, the checks do not.
 - Interview times are entered and shown in Cairo time (`src/lib/time.ts`).
 - Prices are in EGP or USD as entered. No conversion. The price filter asks for a currency.
-- Usual reply time shows after 5 answered conversations.
+- Usual reply time is the middle value of the last 90 days and shows after 5 answered conversations. Admin numbers leave out demo suppliers.
 - Breakpoint for the mobile header and tab bar is 1024px. "Reorder" is "Message again". No unverified cards, no "Verified only" filter.
 - Email links open a page with a button, because mail scanners open links.
 - Sessions are in httpOnly cookies, so sign-in runs on the server. Rate limits are ours (`src/lib/rate-limit.ts`), because the login server sees one address for everybody.
 
 ## Phases
-A foundation (done), B applications (done), C products and search (done), D messaging, notifications and requests, E subscriptions, F hardening and deployment guide. Stop after each one and report.
+A foundation (done), B applications (done), C products and search (done), D messaging, notifications and requests (done), E subscriptions, F hardening and deployment guide. Stop after each one and report.
 
-For the deployment guide (F): database and file backups with a restore test; the host must overwrite `X-Forwarded-For`, because rate limits trust it; login server limits per address must be raised for the site's server; real email sender; final legal texts.
+For the deployment guide (F): database and file backups with a restore test; the host must overwrite `X-Forwarded-For`, because rate limits trust it; login server limits per address must be raised for the site's server; real email sender (`SMTP_URL`, `EMAIL_FROM`, and the login server); a server that stays on, because it sends the emails and holds live connections; final legal texts.

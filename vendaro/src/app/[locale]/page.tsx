@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { CardGrid, CardsLoading, CategoryTiles, ProductCard } from "@/components/catalog";
-import { ChevronIcon, HeartIcon, ProductIcon } from "@/components/icons";
+import { ChevronIcon, HeartIcon, MessageIcon, ProductIcon } from "@/components/icons";
 import { SearchForm } from "@/components/search-form";
 import { Shell } from "@/components/shell";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { brandTagline } from "@/lib/brand";
+import { getCounts, listConversations } from "@/lib/conversations";
 import { getCategories, savedIds, searchProducts } from "@/lib/catalog";
 import { pageMeta } from "@/lib/page-meta";
 import { getSession } from "@/lib/session";
@@ -18,15 +19,19 @@ export async function generateMetadata({ params }: PageProps<"/[locale]">): Prom
 }
 
 /** Only what is really there: no saved things, no strip. */
-async function Resume() {
+async function Resume({ locale }: { locale: string }) {
   const t = await getTranslations("home"), supabase = await db(), head = { count: "exact", head: true } as const;
-  const [suppliers, products] = await Promise.all([supabase.from("saved_suppliers").select("supplier_id", head), supabase.from("saved_products").select("product_id", head)]);
-  const rows = ([["savedSuppliers", suppliers.count, "/saved", HeartIcon], ["savedProducts", products.count, "/saved?view=products", ProductIcon]] as const).filter(([, n]) => n);
-  if (!rows.length) return null;
+  const [counts, talks, suppliers, products] = await Promise.all([getCounts(), listConversations("buyer", locale, 0, 1).catch(() => null), supabase.from("saved_suppliers").select("supplier_id", head), supabase.from("saved_products").select("product_id", head)]);
+  const last = talks?.items[0];
+  const rows = ([["newReplies", counts.buyer, "/messages", MessageIcon], ["savedSuppliers", suppliers.count, "/saved", HeartIcon], ["savedProducts", products.count, "/saved?view=products", ProductIcon]] as const).filter(([, n]) => n);
+  const again = last && !counts.buyer;
+  if (!rows.length && !again) return null;
   return (
     <section className="section" style={{ paddingBlockEnd: 0 }}><div className="page">
       <div className="section-head"><h2 className="text-h2">{t("yourSourcing")}</h2></div>
-      <div className="resume" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(240px, 1fr))` }}>{rows.map(([key, n, href, Icon]) => <Link key={key} href={href}><Icon size="lg" /><b className="text-label">{t(key)}</b><span className="num">{n}</span></Link>)}</div>
+      <div className="resume" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(240px, 1fr))` }}>
+        {again && <Link href={`/messages/${last.id}`}><MessageIcon size="lg" /><b className="text-label">{t("messageAgain")}</b><span /><span /><span className="text-body-sm is-secondary"><bdi lang={last.nameLocale}>{last.name}</bdi></span></Link>}
+        {rows.map(([key, n, href, Icon]) => <Link key={key} href={href}><Icon size="lg" /><b className="text-label">{t(key)}</b><span className="num">{n}</span></Link>)}</div>
     </div></section>
   );
 }
@@ -56,7 +61,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
           {leaves.length > 0 && <div className="row" style={{ "--gap": "var(--space-2)" } as React.CSSProperties}><span className="text-body-sm">{t("try")}</span>{leaves.slice(0, 3).map((c) => <Link key={c.slug} className="chip" href={{ pathname: "/search", query: { q: c.name } }}>{c.name}</Link>)}</div>}
         </div>
       </section>
-      {session && <Suspense><Resume /></Suspense>}
+      {session && <Suspense><Resume locale={locale} /></Suspense>}
       {leaves.length > 0 && (
         <section className="section" style={{ paddingBlockEnd: 0 }}><div className="page">
           <div className="section-head"><h2 className="text-h2">{t("categories")}</h2><Link className="btn btn--quiet" href="/categories">{t("allCategories")}<ChevronIcon /></Link></div>

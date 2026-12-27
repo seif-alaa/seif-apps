@@ -18,6 +18,7 @@ const known: Record<string, ErrorKey> = {
   too_many_files: "tooManyFiles", slot_taken: "slotTaken", interview_started: "interviewStarted", already_asked: "alreadyAsked",
   waiting_for_supplier: "waiting", bad_date: "badDate", checks_missing: "checksMissing", too_early: "tooEarly", in_the_past: "inThePast",
   not_approved: "notApproved", too_many_products: "tooManyProducts", moq_required: "moqRequired", hidden_by_admin: "hiddenByAdmin", slug_taken: "slugTaken", bad_parent: "badParent",
+  conversation_read_only: "readOnly", supplier_unavailable: "supplierGone", already_reported: "alreadyReported", not_reported: "notReported", request_closed: "requestClosed", too_many_requests: "tooManyRequests",
 };
 export const dbFailed = (what: string, error: { message: string }): FormState => (known[error.message] ? { error: known[error.message] } : failed(what, error));
 

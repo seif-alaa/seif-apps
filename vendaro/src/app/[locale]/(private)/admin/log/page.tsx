@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/admin/lo
   const t = await getTranslations("nav");
   return pageMeta((await params).locale as Locale, "/admin/log", t("log"), false);
 }
-const pages: Record<string, string> = { application: "/admin/applications", supplier: "/admin/suppliers", product: "/admin/products", category: "/admin/categories" };
+const pages: Record<string, string> = { application: "/admin/applications", supplier: "/admin/suppliers", product: "/admin/products", category: "/admin/categories", sourcing_request: "/admin/requests" };
 export default async function Page({ searchParams }: PageProps<"/[locale]/admin/log">) {
   await requireSession("admin", "/admin/log");
   const { page, from, to } = paging((await searchParams).page);

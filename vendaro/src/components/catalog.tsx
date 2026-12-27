@@ -4,6 +4,7 @@ import { Link } from "@/i18n/navigation";
 import type { ProductCardData, SupplierCardData, SupplierPageData } from "@/lib/catalog";
 import { priceText, rangeText } from "@/lib/format";
 import { CheckIcon, ChevronIcon, ErrorIcon, FactoryIcon, PhotoIcon, ShieldIcon } from "./icons";
+import { ReplyTime } from "./reply-time";
 import { SaveButton } from "./save-button";
 import { DateText, Empty, Tag } from "./ui";
 
@@ -32,26 +33,33 @@ export function Gallery({ ids, type, name }: { ids: string[]; type: "product" | 
 
 const Num = ({ children }: { children: ReactNode }) => <span className="num" dir="ltr">{children}</span>;
 type SpecData = Pick<ProductCardData, "moq" | "unit" | "unitOne" | "priceMin" | "priceMax" | "currency" | "leadMin" | "leadMax">;
-export function ProductSpecs({ p }: { p: SpecData }) {
+export function ProductSpecs({ p, reply }: { p: SpecData; reply?: number | null }) {
   const t = useTranslations("catalog");
   return (
     <dl className="specs">
       <div><dt>{t("moq")}</dt><dd className="text-moq"><Num>{p.moq.toLocaleString("en")}</Num> {p.unit}</dd></div>
       <div><dt>{t("price", { unit: p.unitOne })}</dt><dd className="text-price">{p.priceMin && p.currency ? <Num>{priceText(p.priceMin, p.priceMax, p.currency)}</Num> : <span className="text-label">{t("askSupplier")}</span>}</dd></div>
       {p.leadMin && <div><dt>{t("lead")}</dt><dd className="text-price"><Days from={p.leadMin} to={p.leadMax} /></dd></div>}
+      <Reply minutes={reply} />
     </dl>
   );
 }
 function Days({ from, to }: { from: number; to: number | null }) {
   return useTranslations("catalog").rich("days", { range: () => <Num>{rangeText(from, to)}</Num> });
 }
+/** Measured from real answers. No row until there are enough of them. */
+function Reply({ minutes }: { minutes?: number | null }) {
+  const t = useTranslations("catalog");
+  return !!minutes && <div><dt>{t("replyTime")}</dt><dd className="text-price"><ReplyTime minutes={minutes} /></dd></div>;
+}
 export function SupplierSpecs({ s }: { s: SupplierCardData }) {
   const t = useTranslations("catalog");
-  if (!s.moqMin && !s.leadMin) return null;
+  if (!s.moqMin && !s.leadMin && !s.replyMinutes) return null;
   return (
     <dl className="specs">
       {s.moqMin && <div><dt>{t("moqRange")}</dt><dd className="text-moq"><Num>{rangeText(s.moqMin, s.moqMax)}</Num> {s.unit}</dd></div>}
       {s.leadMin && <div><dt>{t("lead")}</dt><dd className="text-price"><Days from={s.leadMin} to={s.leadMax} /></dd></div>}
+      <Reply minutes={s.replyMinutes} />
     </dl>
   );
 }

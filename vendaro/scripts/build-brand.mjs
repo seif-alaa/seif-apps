@@ -38,6 +38,8 @@ for (const kind of Object.keys(links)) {
   config = config.replace(new RegExp(`("${kind}": \\{\\s*"subject": )"(?:[^"\\\\]|\\\\.)*"`), (_, head) => head + subject);
 }
 writeFileSync(join(root, "supabase/config.jsonc"), config);
+// Emails the app sends itself (src/lib/channels.ts).
+writeFileSync(join(root, "src/lib/email-theme.json"), JSON.stringify({ text: token("text"), muted: token("text-muted"), accent: token("accent"), onAccent: token("on-accent"), radius: token("radius-md") }, null, 2) + "\n");
 
 const icons = join(root, "public/icons");
 mkdirSync(icons, { recursive: true });

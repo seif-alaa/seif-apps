@@ -39,6 +39,7 @@ export async function Results({ kind, f }: { kind: "products" | "suppliers"; f: 
   const count = products ? t("countProducts", { n: found.total }) : t("countSuppliers", { n: found.total });
   const items = found.items, saved = await savedIds(products ? "product" : "supplier", items.map((i) => i.id));
   // Taking one filter away helps only when it brings something back.
+  const askTo = { pathname: "/requests/new", query: { ...(f.q ? { q: f.q } : {}), ...(f.category ? { category: f.category } : {}) } }, ask = <Link className="btn btn--primary" href={askTo}>{t("tellUs")}</Link>;
   const helpful = on.filter((g) => (found.without[g] ?? 0) > 0);
   return (
     <div className="results">
@@ -46,20 +47,21 @@ export async function Results({ kind, f }: { kind: "products" | "suppliers"; f: 
       <section className="stack" aria-label={t("results")} style={{ "--gap": "var(--space-5)" } as React.CSSProperties}>
         <div className="results-head">
           <p className="is-secondary" role="status">{count}</p>
-          {products && found.total > 1 && <SortSelect value={f.sort} keep={{ ...(q ? { q } : {}), ...values }} options={sorts.map((v) => ({ value: v, label: x(v === "best" ? "best" : v === "moq" ? "sortMoq" : "sortLead") }))} />}
+          {products && found.total > 1 && <SortSelect value={f.sort} keep={{ ...(q ? { q } : {}), ...values }} options={sorts.map((v) => ({ value: v, label: x(({ best: "best", moq: "sortMoq", reply: "sortReply", lead: "sortLead" } as const)[v]) }))} />}
         </div>
-        {found.similar && items.length > 0 && <Banner kind="info">{t("similar")}</Banner>}
+        {found.similar && items.length > 0 && <Banner kind="info" action={<Link className="link" href={askTo}>{t("tellUs")}</Link>}>{t("similar")}</Banner>}
         {items.length ? (
           <CardGrid>{products ? (items as Parameters<typeof ProductCard>[0]["p"][]).map((p) => <ProductCard key={p.id} p={p} saved={saved.has(p.id)} />) : (items as Parameters<typeof SupplierCard>[0]["s"][]).map((s) => <SupplierCard key={s.id} s={s} saved={saved.has(s.id)} />)}</CardGrid>
         ) : on.length ? (
           <Empty icon={<SearchIcon size="lg" />} title={t("noMatch")} body={t("noMatchBody")}>
             <div className="row" style={{ justifyContent: "center" }}>
+              {ask}
               {helpful.map((g: FilterGroup) => <Link key={g} className="btn btn--secondary" href={{ pathname: path, query: toQuery(f, g) }}>{t(`remove_${g}`)}</Link>)}
               {(!helpful.length || on.length > 1) && <Link className="btn btn--quiet" href={{ pathname: path, query: toQuery(f, "all") }}>{x("clearAll")}</Link>}
             </div>
           </Empty>
         ) : f.q ? (
-          <Empty icon={<SearchIcon size="lg" />} title={t("noResults", { q: f.q })} body={t("noResultsBody")}><Link className="btn btn--secondary" href="/categories">{t("browseCategories")}</Link></Empty>
+          <Empty icon={<SearchIcon size="lg" />} title={t("noResults", { q: f.q })} body={t("noResultsBody")}><div className="row" style={{ justifyContent: "center" }}>{ask}<Link className="btn btn--secondary" href="/categories">{t("browseCategories")}</Link></div></Empty>
         ) : found.total ? <Link className="btn btn--secondary" href={{ pathname: path, query: all }}>{t("firstPage")}</Link>
           : <Empty icon={<SearchIcon size="lg" />} title={products ? t("emptyProducts") : t("emptySuppliers")} body={t("emptyBody")} />}
         <Pager path={path} query={all} page={f.page} total={found.total} size={catalogPageSize} />

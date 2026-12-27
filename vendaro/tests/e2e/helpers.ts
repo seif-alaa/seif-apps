@@ -9,6 +9,7 @@ import brand from "../../brand/brand.json" with { type: "json" };
 process.loadEnvFile(".env.local");
 if (!process.env.NEXT_PUBLIC_SUPABASE_URL!.includes("127.0.0.1")) throw new Error("These tests only run on a local database.");
 export const service = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
+const ok = <T>({ data, error }: { data: T; error: unknown }) => { if (error) throw error; return data as NonNullable<T>; };
 export const locales = ["en", "ar"] as const;
 export type L = (typeof locales)[number];
 export const texts = Object.fromEntries((["en", "ar"] as const).map((l) => [l, JSON.parse(JSON.stringify(l === "ar" ? ar : en).replaceAll("[brand]", l === "ar" ? brand.nameAr : brand.name))])) as Record<L, typeof en>;
@@ -22,7 +23,17 @@ export const test = base.extend<{ account: (over?: { admin?: boolean; terms?: bo
     await use(() => { made.push(`t-${randomBytes(6).toString("hex")}@e2e.test`); return made.at(-1)!; });
     if (!made.length) return;
     const { data } = await service.auth.admin.listUsers({ perPage: 1000 });
-    for (const u of data.users.filter((x) => made.includes(x.email ?? ""))) {
+    const mine = data.users.filter((x) => made.includes(x.email ?? "")), ids = mine.map((u) => u.id);
+    // Conversations keep people and suppliers from being deleted, so they go first.
+    const { data: shops } = await service.from("supplier_members").select("supplier_id").in("user_id", ids);
+    await service.from("conversations").delete().in("buyer_id", ids);
+    await service.from("conversations").delete().in("supplier_id", (shops ?? []).map((s) => s.supplier_id));
+    const { data: requests } = await service.from("sourcing_requests").select("id").in("buyer_id", ids);
+    for (const [bucket, folders] of [["message-files", ids], ["request-files", (requests ?? []).map((r) => r.id)]] as const) for (const folder of folders) {
+      const { data: files } = await service.storage.from(bucket).list(folder);
+      if (files?.length) await service.storage.from(bucket).remove(files.map((f) => `${folder}/${f.name}`));
+    }
+    for (const u of mine) {
       const { data: m } = await service.from("supplier_members").select("supplier_id").eq("user_id", u.id);
       for (const row of m ?? []) {
         for (const bucket of ["supplier-photos", "supplier-documents", "product-photos"]) {
@@ -51,13 +62,21 @@ export async function signIn(page: Page, email: string, path = "/en/sign-in", l:
   await page.getByLabel(texts[l].auth.password, { exact: true }).fill(password);
   await page.getByRole("button", { name: texts[l].auth.signIn }).click();
 }
+export const userId = async (email: string) => (await service.auth.admin.listUsers({ perPage: 1000 })).data.users.find((u) => u.email === email)!.id;
+/** A conversation with one message from each side, written straight to the database. */
+export async function talk(buyer: string, seller: string, supplier: string, product?: string) {
+  const conversation = ok(await service.from("conversations").insert({ buyer_id: await userId(buyer), supplier_id: supplier }).select("id").single()).id as string;
+  ok(await service.from("messages").insert({ conversation_id: conversation, sender_side: "buyer", sender_id: await userId(buyer), body: "Can you make 500 pieces by March?", product_id: product ?? null }).select());
+  ok(await service.from("messages").insert({ conversation_id: conversation, sender_side: "supplier", sender_id: await userId(seller), body: "نعم، أرسل لنا التصميم." }).select());
+  return conversation;
+}
 /** Reads the newest email from the local test inbox. */
-export async function mail(to: string) {
+export async function mail(to: string, wait = 5_000) {
   let found: { ID: string; Subject: string } | undefined;
   await expect.poll(async () => {
     const r = await (await fetch(`http://127.0.0.1:54324/api/v1/search?query=${encodeURIComponent(`to:"${to}"`)}`)).json();
     return (found = r.messages[0]);
-  }).toBeTruthy();
+  }, { timeout: wait }).toBeTruthy();
   const full = await (await fetch(`http://127.0.0.1:54324/api/v1/message/${found!.ID}`)).json();
   // The emailed link points at SITE_URL; the test server has its own port.
   const link = new URL(full.HTML.match(/href="([^"]+)"/)[1].replaceAll("&amp;", "&"));
@@ -65,7 +84,6 @@ export async function mail(to: string) {
 }
 
 export const picture = (background = "#767d92") => sharp({ create: { width: 640, height: 480, channels: 3, background } }).jpeg().toBuffer();
-const ok = <T>({ data, error }: { data: T; error: unknown }) => { if (error) throw error; return data as NonNullable<T>; };
 /** A complete application for someone who has an account, at the stage asked for. Written straight to the database. */
 export async function company(email: string, status: string, over: object = {}) {
   const { data: { users } } = await service.auth.admin.listUsers({ perPage: 1000 });

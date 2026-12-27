@@ -153,16 +153,94 @@ isOneToOne: false
       referencedColumns: ["code"]
     }
                   ]
-                },"conversations": {
+                },"conversation_blocks": {
                   Row: {
-                    "buyer_id": string,"created_at": string,"id": string,"last_message_at": string,"supplier_id": string
+                    "blocked_by": string | null,"conversation_id": string,"created_at": string,"side": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "buyer_id": string,"created_at"?: string,"id"?: string,"last_message_at"?: string,"supplier_id": string
+                    "blocked_by"?: string | null,"conversation_id": string,"created_at"?: string,"side": string
                   }
                   Update: {
-                    "buyer_id"?: string,"created_at"?: string,"id"?: string,"last_message_at"?: string,"supplier_id"?: string
+                    "blocked_by"?: string | null,"conversation_id"?: string,"created_at"?: string,"side"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "conversation_blocks_blocked_by_fkey"
+      columns: ["blocked_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "conversation_blocks_conversation_id_fkey"
+      columns: ["conversation_id"]
+isOneToOne: false
+      referencedRelation: "conversations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"conversation_reads": {
+                  Row: {
+                    "conversation_id": string,"last_read_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "conversation_id": string,"last_read_at": string,"user_id": string
+                  }
+                  Update: {
+                    "conversation_id"?: string,"last_read_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "conversation_reads_conversation_id_fkey"
+      columns: ["conversation_id"]
+isOneToOne: false
+      referencedRelation: "conversations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "conversation_reads_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"conversation_reports": {
+                  Row: {
+                    "closed_at": string | null,"closed_by": string | null,"conversation_id": string,"created_at": string,"details": string | null,"id": string,"note": string | null,"reason": string,"reporter_id": string,"side": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "closed_at"?: string | null,"closed_by"?: string | null,"conversation_id": string,"created_at"?: string,"details"?: string | null,"id"?: string,"note"?: string | null,"reason": string,"reporter_id": string,"side": string
+                  }
+                  Update: {
+                    "closed_at"?: string | null,"closed_by"?: string | null,"conversation_id"?: string,"created_at"?: string,"details"?: string | null,"id"?: string,"note"?: string | null,"reason"?: string,"reporter_id"?: string,"side"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "conversation_reports_conversation_id_fkey"
+      columns: ["conversation_id"]
+isOneToOne: false
+      referencedRelation: "conversations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "conversation_reports_reporter_id_fkey"
+      columns: ["reporter_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"conversations": {
+                  Row: {
+                    "buyer_id": string,"closed_at": string | null,"created_at": string,"id": string,"last_message_at": string,"supplier_id": string,"waiting_since": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "buyer_id": string,"closed_at"?: string | null,"created_at"?: string,"id"?: string,"last_message_at"?: string,"supplier_id": string,"waiting_since"?: string | null
+                  }
+                  Update: {
+                    "buyer_id"?: string,"closed_at"?: string | null,"created_at"?: string,"id"?: string,"last_message_at"?: string,"supplier_id"?: string,"waiting_since"?: string | null
                   }
                   Relationships: [
                     {
@@ -309,16 +387,42 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"messages": {
+                },"message_attachments": {
                   Row: {
-                    "body": string,"client_key": string,"conversation_id": string,"created_at": string,"id": string,"product_id": string | null,"sender_id": string,"sender_side": string
+                    "bytes": number,"content_type": string,"conversation_id": string,"id": string,"message_id": string,"name": string,"storage_path": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "body": string,"client_key"?: string,"conversation_id": string,"created_at"?: string,"id"?: string,"product_id"?: string | null,"sender_id"?: string,"sender_side": string
+                    "bytes": number,"content_type": string,"conversation_id": string,"id"?: string,"message_id": string,"name": string,"storage_path": string
                   }
                   Update: {
-                    "body"?: string,"client_key"?: string,"conversation_id"?: string,"created_at"?: string,"id"?: string,"product_id"?: string | null,"sender_id"?: string,"sender_side"?: string
+                    "bytes"?: number,"content_type"?: string,"conversation_id"?: string,"id"?: string,"message_id"?: string,"name"?: string,"storage_path"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "message_attachments_conversation_id_fkey"
+      columns: ["conversation_id"]
+isOneToOne: false
+      referencedRelation: "conversations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "message_attachments_message_id_fkey"
+      columns: ["message_id"]
+isOneToOne: false
+      referencedRelation: "messages"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"messages": {
+                  Row: {
+                    "body": string,"client_key": string,"conversation_id": string,"created_at": string,"id": string,"product_id": string | null,"request_id": string | null,"sender_id": string,"sender_side": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"client_key"?: string,"conversation_id": string,"created_at"?: string,"id"?: string,"product_id"?: string | null,"request_id"?: string | null,"sender_id"?: string,"sender_side": string
+                  }
+                  Update: {
+                    "body"?: string,"client_key"?: string,"conversation_id"?: string,"created_at"?: string,"id"?: string,"product_id"?: string | null,"request_id"?: string | null,"sender_id"?: string,"sender_side"?: string
                   }
                   Relationships: [
                     {
@@ -334,8 +438,144 @@ isOneToOne: false
       referencedRelation: "products"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "messages_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "sourcing_requests"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "messages_sender_id_fkey"
       columns: ["sender_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"notification_channels": {
+                  Row: {
+                    "code": string,"is_active": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code": string,"is_active"?: boolean
+                  }
+                  Update: {
+                    "code"?: string,"is_active"?: boolean
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"notification_deliveries": {
+                  Row: {
+                    "attempts": number,"channel": string,"created_at": string,"error": string | null,"finished_at": string | null,"id": string,"next_attempt_at": string,"notification_id": string,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"channel": string,"created_at"?: string,"error"?: string | null,"finished_at"?: string | null,"id"?: string,"next_attempt_at"?: string,"notification_id": string,"status"?: string
+                  }
+                  Update: {
+                    "attempts"?: number,"channel"?: string,"created_at"?: string,"error"?: string | null,"finished_at"?: string | null,"id"?: string,"next_attempt_at"?: string,"notification_id"?: string,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notification_deliveries_channel_fkey"
+      columns: ["channel"]
+isOneToOne: false
+      referencedRelation: "notification_channels"
+      referencedColumns: ["code"]
+    },{
+      foreignKeyName: "notification_deliveries_notification_id_fkey"
+      columns: ["notification_id"]
+isOneToOne: false
+      referencedRelation: "notifications"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"notification_kinds": {
+                  Row: {
+                    "code": string,"delay": string,"topic": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code": string,"delay"?: string,"topic": string
+                  }
+                  Update: {
+                    "code"?: string,"delay"?: string,"topic"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"notification_preferences": {
+                  Row: {
+                    "channel": string,"enabled": boolean,"topic": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "channel": string,"enabled": boolean,"topic": string,"user_id"?: string
+                  }
+                  Update: {
+                    "channel"?: string,"enabled"?: boolean,"topic"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notification_preferences_channel_fkey"
+      columns: ["channel"]
+isOneToOne: false
+      referencedRelation: "notification_channels"
+      referencedColumns: ["code"]
+    },{
+      foreignKeyName: "notification_preferences_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"notifications": {
+                  Row: {
+                    "conversation_id": string | null,"created_at": string,"group_key": string,"id": string,"kind": string,"product_id": string | null,"read_at": string | null,"request_id": string | null,"supplier_id": string | null,"times": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "conversation_id"?: string | null,"created_at"?: string,"group_key": string,"id"?: string,"kind": string,"product_id"?: string | null,"read_at"?: string | null,"request_id"?: string | null,"supplier_id"?: string | null,"times"?: number,"user_id": string
+                  }
+                  Update: {
+                    "conversation_id"?: string | null,"created_at"?: string,"group_key"?: string,"id"?: string,"kind"?: string,"product_id"?: string | null,"read_at"?: string | null,"request_id"?: string | null,"supplier_id"?: string | null,"times"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notifications_conversation_id_fkey"
+      columns: ["conversation_id"]
+isOneToOne: false
+      referencedRelation: "conversations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notifications_kind_fkey"
+      columns: ["kind"]
+isOneToOne: false
+      referencedRelation: "notification_kinds"
+      referencedColumns: ["code"]
+    },{
+      foreignKeyName: "notifications_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notifications_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "sourcing_requests"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notifications_supplier_id_fkey"
+      columns: ["supplier_id"]
+isOneToOne: false
+      referencedRelation: "suppliers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notifications_user_id_fkey"
+      columns: ["user_id"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
@@ -504,6 +744,26 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"request_files": {
+                  Row: {
+                    "content_type": string,"id": string,"name": string,"request_id": string,"storage_path": string,"uploaded_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "content_type": string,"id"?: string,"name": string,"request_id": string,"storage_path": string,"uploaded_at"?: string
+                  }
+                  Update: {
+                    "content_type"?: string,"id"?: string,"name"?: string,"request_id"?: string,"storage_path"?: string,"uploaded_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "request_files_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "sourcing_requests"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"saved_products": {
                   Row: {
@@ -931,6 +1191,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"visitor_drafts": {
+                  Row: {
+                    "created_at": string,"data": NonNullable<Json>,"id": string,"kind": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"data": NonNullable<Json>,"id"?: string,"kind": string
+                  }
+                  Update: {
+                    "created_at"?: string,"data"?: NonNullable<Json>,"id"?: string,"kind"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 }
           }
           Views: {
@@ -965,11 +1239,20 @@ isOneToOne: false
 "add_profile_photo":
 { Args: { "p_path": string,"p_supplier": string }; Returns: string
                            },
+"add_request_file":
+{ Args: { "p_name": string,"p_path": string,"p_request": string,"p_type": string }; Returns: string
+                           },
 "add_supplier_document":
 { Args: { "p_kind": string,"p_path": string,"p_supplier": string }; Returns: string
                            },
 "add_supplier_photo":
 { Args: { "p_kind": string,"p_path": string,"p_supplier": string }; Returns: string
+                           },
+"admin_message_numbers":
+{ Args: { "p_days"?: number }; Returns: Json
+                           },
+"admin_reports":
+{ Args: { "p_limit"?: number,"p_locale": string,"p_offset"?: number,"p_open"?: boolean,"p_report"?: string }; Returns: Json
                            },
 "answer_information_request":
 { Args: { "p_answer": string,"p_supplier": string }; Returns: undefined
@@ -994,10 +1277,22 @@ isOneToOne: false
 "cancel_interview_slot":
 { Args: { "p_slot": string }; Returns: undefined
                            },
-"conversation_parties":
-{ Args: { "p_conversation": string,"p_locale": string }; Returns: {
-              "buyer_company": string,"buyer_name": string,"supplier_access": string,"supplier_name": string
+"claim_deliveries":
+{ Args: { "p_channel": string,"p_limit"?: number }; Returns: {
+              "address": string,"id": string,"locale": string,"notification": Json
             }[]
+                           },
+"close_report":
+{ Args: { "p_close_conversation": boolean,"p_note": string,"p_report": string }; Returns: undefined
+                           },
+"close_request":
+{ Args: { "p_request": string }; Returns: undefined
+                           },
+"conversation_messages":
+{ Args: { "p_before"?: string,"p_conversation": string,"p_locale": string }; Returns: Json
+                           },
+"conversation_view":
+{ Args: { "p_conversation": string,"p_locale": string }; Returns: Json
                            },
 "count_product_view":
 { Args: { "p_product": string }; Returns: undefined
@@ -1010,6 +1305,9 @@ isOneToOne: false
                            },
 "end_supplier_plan":
 { Args: { "p_supplier": string }; Returns: undefined
+                           },
+"finish_delivery":
+{ Args: { "p_error"?: string,"p_id": string }; Returns: undefined
                            },
 "has_accepted_terms":
 { Args: Record<PropertyKey, never>; Returns: boolean
@@ -1026,8 +1324,29 @@ isOneToOne: false
 "make_main_photo":
 { Args: { "p_photo": string }; Returns: undefined
                            },
+"mark_conversation_read":
+{ Args: { "p_conversation": string,"p_until": string }; Returns: undefined
+                           },
+"mark_notifications_read":
+{ Args: { "p_id"?: string }; Returns: undefined
+                           },
 "match_sourcing_request":
 { Args: { "p_request": string,"p_supplier": string }; Returns: undefined
+                           },
+"my_conversation_with":
+{ Args: { "p_supplier": string }; Returns: string
+                           },
+"my_conversations":
+{ Args: { "p_limit"?: number,"p_locale": string,"p_offset"?: number,"p_side": string,"p_waiting"?: boolean }; Returns: Json
+                           },
+"my_counts":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_notifications":
+{ Args: { "p_limit"?: number,"p_locale": string,"p_offset"?: number }; Returns: Json
+                           },
+"my_reply_time":
+{ Args: { "p_supplier": string }; Returns: Json
                            },
 "my_saved":
 { Args: { "p_locale": string }; Returns: Json
@@ -1046,6 +1365,9 @@ isOneToOne: false
               "description": string,"description_locale": string,"name": string,"name_locale": string
             }[]
                            },
+"read_reported_conversation":
+{ Args: { "p_locale": string,"p_report": string }; Returns: Json
+                           },
 "reapply":
 { Args: { "p_supplier": string }; Returns: undefined
                            },
@@ -1061,8 +1383,17 @@ isOneToOne: false
 "remove_profile_photo":
 { Args: { "p_photo": string }; Returns: string
                            },
+"remove_request_file":
+{ Args: { "p_file": string }; Returns: string
+                           },
 "remove_supplier_file":
 { Args: { "p_id": string,"p_supplier": string,"p_type": string }; Returns: string
+                           },
+"reopen_conversation":
+{ Args: { "p_report": string }; Returns: undefined
+                           },
+"report_conversation":
+{ Args: { "p_conversation": string,"p_details": string,"p_reason": string }; Returns: undefined
                            },
 "request_account_deletion":
 { Args: { "p_reason"?: string }; Returns: undefined
@@ -1108,6 +1439,15 @@ isOneToOne: false
               "last_at": string,"query": string,"times": number
             }[]
                            },
+"send_message":
+{ Args: { "p_body": string,"p_conversation"?: string,"p_files"?: Json,"p_key": string,"p_product"?: string,"p_request"?: string,"p_supplier"?: string }; Returns: Json
+                           },
+"set_block":
+{ Args: { "p_blocked": boolean,"p_conversation": string }; Returns: undefined
+                           },
+"set_notification_preference":
+{ Args: { "p_channel": string,"p_enabled": boolean,"p_topic": string }; Returns: undefined
+                           },
 "set_product_status":
 { Args: { "p_product": string,"p_status": string }; Returns: string
                            },
@@ -1121,9 +1461,6 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "path": string
             }[]
-                           },
-"start_conversation":
-{ Args: { "p_body": string,"p_client_key"?: string,"p_product"?: string,"p_supplier": string }; Returns: string
                            },
 "submit_application":
 { Args: { "p_supplier": string }; Returns: undefined
@@ -1139,6 +1476,9 @@ isOneToOne: false
                            },
 "unhide_product":
 { Args: { "p_product": string }; Returns: undefined
+                           },
+"unmatch_sourcing_request":
+{ Args: { "p_request": string,"p_supplier": string }; Returns: undefined
                            }
           }
           Enums: {

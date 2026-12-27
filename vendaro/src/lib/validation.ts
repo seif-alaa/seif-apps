@@ -77,6 +77,13 @@ export const categorySchema = z.object({
   parent: orNull(z.uuid("choose")), terms: z.string().trim().max(500, "text"), order: whole(0, 9999, "number"),
 });
 
+export const requestSchema = z.object({
+  product: required(200, "requestProduct"), category: orNull(z.uuid("choose")), details: text(4000), quantity: whole(1, 100_000_000, "number"), unit: z.string().regex(/^[a-z_]+$/, "choose"),
+  budget: money, currency: z.enum(["EGP", "USD"], "choose"), neededBy: orNull(day.refine((v) => v >= new Date(Date.now() - 86_400_000).toISOString().slice(0, 10), "dateFuture")),
+});
+export const messageMax = 4000;
+export const reportSchema = z.object({ reason: z.enum(["spam", "abuse", "fraud", "other"], "choose"), details: text(2000) });
+
 export type FieldErrors = Record<string, string>;
 export function fieldErrors(error: z.ZodError): FieldErrors {
   const out: FieldErrors = {};

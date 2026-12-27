@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { CardGrid, ChecksList, Gallery, Made, Place, ProductCard, ProductSpecs } from "@/components/catalog";
-import { SaveButton } from "@/components/save-button";
+import { MessageAction } from "@/components/message-action";
 import { Shell } from "@/components/shell";
 import { Banner, Details, Tag } from "@/components/ui";
 import { VerifiedBadge } from "@/components/verified-badge";
@@ -29,7 +29,7 @@ export default async function Page({ params }: PageProps<"/[locale]/products/[id
   const saved = await savedIds("product", [p.id, ...others.map((x) => x.id)]);
   await countView(p.id);
   return (
-    <Shell tab="none">
+    <Shell>
       <div className="page">
         <div className="profile">
           <div className="stack" style={{ "--gap": "var(--space-6)" } as React.CSSProperties}>
@@ -43,8 +43,8 @@ export default async function Page({ params }: PageProps<"/[locale]/products/[id
           <aside className="stack">
             <div className="action-card">
               {!p.takingOrders && <Banner kind="info">{t("notTakingBody")}</Banner>}
-              <ProductSpecs p={p} />
-              <SaveButton kind="product" id={p.id} saved={saved.has(p.id)} name={p.name} wide="primary" />
+              <ProductSpecs p={p} reply={s.replyMinutes} />
+              <MessageAction s={s} p={p} saved={saved.has(p.id)} />
               <p className="text-body-sm is-secondary">{t("sampleAdvice")}</p>
             </div>
             <section className="action-card" aria-labelledby="maker">

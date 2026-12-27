@@ -21,7 +21,15 @@ const drawing = (shape, colour) => sharp(Buffer.from(`<svg xmlns="http://www.w3.
 
 async function remove() {
   const { users } = must(await db.auth.admin.listUsers({ page: 1, perPage: 1000 }));
-  const demo = users.filter((u) => u.app_metadata?.demo === true);
+  const demo = users.filter((u) => u.app_metadata?.demo === true), people = demo.map((u) => u.id), companies = must(await db.from("suppliers").select("id").eq("is_demo", true)).map((s) => s.id);
+  // Conversations keep people and suppliers from being deleted, so they go first, with their files.
+  const requests = must(await db.from("sourcing_requests").select("id").in("buyer_id", people)).map((r) => r.id);
+  for (const [bucket, folders] of [["message-files", people], ["request-files", requests]]) for (const folder of folders) {
+    const files = must(await db.storage.from(bucket).list(folder));
+    if (files.length) must(await db.storage.from(bucket).remove(files.map((f) => `${folder}/${f.name}`)));
+  }
+  must(await db.from("conversations").delete().in("buyer_id", people));
+  must(await db.from("conversations").delete().in("supplier_id", companies));
   for (const { id } of must(await db.from("suppliers").select("id").eq("is_demo", true))) {
     for (const bucket of ["supplier-photos", "supplier-documents", "product-photos"]) {
       const files = must(await db.storage.from(bucket).list(id));
@@ -42,7 +50,7 @@ async function add() {
     }));
     return user.id;
   };
-  await make("buyer@demo.test", "Demo buyer", "en");
+  const buyer = await make("buyer@demo.test", "Demo buyer", "en");
   const owner = await make("supplier@demo.test", "Demo supplier owner", "ar");
   const staff = await make("staff@demo.test", "Demo supplier staff", "en");
   const admin = await make("admin@demo.test", "Demo admin", "en");
@@ -77,7 +85,7 @@ async function add() {
   // Public suppliers with products, so there is something to search. All of them carry the demo label.
   const seller = await make("seller@demo.test", "Demo seller", "en"), day = (n) => new Date(Date.now() + n * 86_400_000).toISOString();
   const categories = Object.fromEntries(must(await db.from("categories").select("slug, id")).map((c) => [c.slug, c.id])), cities = Object.fromEntries(must(await db.from("cities").select("slug, id")).map((c) => [c.slug, c.id]));
-  let made = 0;
+  let made = 0, first;
   for (const [i, s] of catalog.entries()) {
     const supplier = await company(s.en, s.ar, i ? [] : [[seller, "owner"]], { track: s.track, country_code: "EG", city_id: cities[s.city] });
     for (const [locale, about] of Object.entries(s.about)) must(await db.from("supplier_texts").update({ about }).eq("supplier_id", supplier).eq("locale", locale));
@@ -97,6 +105,7 @@ async function add() {
       }).select("id").single());
       must(await db.from("product_texts").insert(["en", "ar"].filter((l) => p[l]).map((l) => ({ product_id: product, locale: l, name: p[l][0], description: p[l][1] }))));
       if (live) must(await db.from("products").update({ status }).eq("id", product)); // the database wants a name first
+      if (!i && live) first ??= { supplier, product };
       if (p.options) must(await db.from("product_customisations").insert(p.options.map((option_code) => ({ product_id: product, option_code }))));
       for (const [position, colour] of (p.colours ?? []).entries()) {
         const storage_path = `${supplier}/${randomUUID()}.webp`;
@@ -105,11 +114,22 @@ async function add() {
       }
     }
   }
+  // Two conversations and two requests of the demo buyer. One waits for the demo seller's answer.
+  const talk = async (supplier, lines) => {
+    const { id: conversation_id } = must(await db.from("conversations").insert({ supplier_id: supplier, buyer_id: buyer }).select("id").single());
+    for (const [sender_side, body, hours, product_id] of lines) must(await db.from("messages").insert({ conversation_id, sender_side, sender_id: sender_side === "buyer" ? buyer : seller, body, product_id: product_id ?? null, created_at: day(-hours / 24) }));
+  };
+  await talk(first.supplier, [["buyer", "Hello, we need 500 pieces with our logo embroidered on the front. Is that possible before the end of next month?", 30, first.product], ["supplier", "Yes. Send us the logo as a PDF and the colours you want.", 27], ["buyer", "أرسل الشعار غدًا. هل يمكن عمل عينة أولًا؟", 3]]);
+  const ask = async (fields) => must(await db.from("sourcing_requests").insert({ buyer_id: buyer, unit: "piece", ...fields }).select("id").single()).id;
+  await ask({ product: "Heavy cotton aprons", details: "Two pockets, one colour print.", quantity: 200, budget: 40000, currency_code: "EGP", needed_by: day(45).slice(0, 10) });
+  const second = await ask({ product: "Caps with a woven label", category_id: categories.caps, quantity: 800, needed_by: day(60).slice(0, 10) });
+  must(await db.from("sourcing_request_matches").insert({ request_id: second, supplier_id: first.supplier, matched_by: admin }));
+  must(await db.from("sourcing_requests").update({ status: "matched" }).eq("id", second));
   console.log(`Added. Password for all of them: ${password}
   buyer@demo.test      buyer
   supplier@demo.test   supplier owner, application not started
   applicant@demo.test  supplier owner, application sent
-  seller@demo.test     supplier owner, approved, with products
+  seller@demo.test     supplier owner, approved, with products, a message and a request
   staff@demo.test      buyer and supplier staff
   admin@demo.test      admin`);
 }

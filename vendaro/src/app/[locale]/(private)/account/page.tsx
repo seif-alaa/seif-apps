@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { DeleteAccount } from "@/components/delete-account";
-import { Field, Form, SelectField, Submit } from "@/components/form";
+import { CheckField, Field, Form, SelectField, Submit } from "@/components/form";
 import { Shell } from "@/components/shell";
 import { Banner, DateText } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { cancelDeletion, saveDetails, signOut } from "@/lib/actions";
+import { savePreferences } from "@/lib/message-actions";
 import { pageMeta } from "@/lib/page-meta";
 import { requireSession } from "@/lib/session";
 import { db } from "@/lib/supabase";
@@ -19,11 +20,14 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/account"
 export default async function Page() {
   const session = await requireSession("buyer", "/account");
   const supabase = await db();
-  const [t, a, c, accepted, deletion] = await Promise.all([
+  const [t, a, c, accepted, deletion, off] = await Promise.all([
     getTranslations("account"), getTranslations("auth"), getTranslations("common"),
     supabase.from("terms_acceptances").select("accepted_at").eq("user_id", session.id).eq("kind", "terms").order("accepted_at", { ascending: false }).limit(1).single(),
     supabase.from("account_deletion_requests").select("requested_at").eq("user_id", session.id).eq("status", "pending").maybeSingle(),
+    supabase.from("notification_preferences").select("topic").eq("channel", "email").eq("enabled", false),
   ]);
+  if (off.error) throw off.error;
+  const topics = (["messages", "saved", "requests"] as const).filter((x) => x !== "requests" || session.membership);
   if (accepted.error ?? deletion.error) throw accepted.error ?? deletion.error;
   const p = session.profile;
   return (
@@ -41,6 +45,14 @@ export default async function Page() {
               {/* Each language is written in its own name, whatever the page language. */}
               <SelectField name="locale" label={t("language")} initial={p.locale} options={(await supabase.from("languages").select("code, name").order("code", { ascending: false })).data?.map((l) => ({ value: l.code, label: l.name })) ?? []} />
               <Submit>{c("save")}</Submit>
+            </Form>
+          </section>
+          <section id="notifications">
+            <h2 className="text-h2">{t("emailsTitle")}</h2>
+            <p className="is-secondary">{t("emailsBody")}</p>
+            <Form action={savePreferences} saved={t("emailsSaved")} hidden={Object.fromEntries(topics.map((x) => [`has_${x}`, "1"]))}>
+              <div>{topics.map((x) => <CheckField key={x} name={x} initial={!off.data.some((o) => o.topic === x)}>{t(`emails_${x}`)}</CheckField>)}</div>
+              <Submit kind="secondary">{t("emailsSave")}</Submit>
             </Form>
           </section>
           <section>

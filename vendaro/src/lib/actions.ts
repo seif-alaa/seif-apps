@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { failed, type FormState } from "./action-result";
+import { sendDrafts } from "./drafts";
 import { withinLimit } from "./rate-limit";
 import { safePath } from "./safe-path";
 import { db } from "./supabase";
@@ -13,6 +14,7 @@ import { companyName, detailsSchema, email as emailSchema, fieldErrors, newPassw
 
 export async function signIn(_: FormState, form: FormData): Promise<FormState> {
   const portal = String(form.get("portal"));
+  let draft: string | null = null;
   const values = typed(form, "email");
   const parsed = signInSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: "fields", fields: fieldErrors(parsed.error), values };
@@ -33,12 +35,12 @@ export async function signIn(_: FormState, form: FormData): Promise<FormState> {
         await supabase.auth.signOut({ scope: "local" });
         return { error: "credentials", values };
       }
-    }
+    } else draft = await sendDrafts(supabase);
   } catch (error) {
     return { ...failed("sign-in", error), values };
   }
   const home = portal === "admin" ? "/admin" : portal === "supplier" ? "/supplier" : "/";
-  return redirect({ href: safePath(form.get("next"), home), locale: await getLocale() });
+  return redirect({ href: draft ?? safePath(form.get("next"), home), locale: await getLocale() });
 }
 
 export async function signUp(_: FormState, form: FormData): Promise<FormState> {
@@ -78,13 +80,16 @@ export async function sendReset(_: FormState, form: FormData): Promise<FormState
 /** Runs on a button press, not on opening the link, because mail scanners open links. */
 export async function confirmLink(_: FormState, form: FormData): Promise<FormState> {
   const type = form.get("type") === "recovery" ? "recovery" : "email";
+  let draft: string | null = null;
   try {
-    const { error } = await (await db()).auth.verifyOtp({ type, token_hash: String(form.get("token_hash")) });
+    const supabase = await db();
+    const { error } = await supabase.auth.verifyOtp({ type, token_hash: String(form.get("token_hash")) });
     if (error) return { error: "link" };
+    if (type === "email") draft = await sendDrafts(supabase);
   } catch (error) {
     return failed("confirm", error);
   }
-  const href = type === "recovery" ? "/reset-password" : form.get("portal") === "supplier" ? "/supplier/start" : "/";
+  const href = type === "recovery" ? "/reset-password" : draft ? draft : form.get("portal") === "supplier" ? "/supplier/start" : "/";
   return redirect({ href, locale: await getLocale() });
 }
 
@@ -114,9 +119,10 @@ export async function signOut() {
 
 export async function acceptTerms(_: FormState, form: FormData): Promise<FormState> {
   const locale = await getLocale();
-  const { error } = await (await db()).rpc("accept_terms", { p_locale: locale });
+  const supabase = await db();
+  const { error } = await supabase.rpc("accept_terms", { p_locale: locale });
   if (error) return error.code === "42501" ? { error: "session" } : failed("terms", error);
-  return redirect({ href: safePath(form.get("next"), "/account"), locale });
+  return redirect({ href: (await sendDrafts(supabase)) ?? safePath(form.get("next"), "/account"), locale });
 }
 
 export async function saveDetails(_: FormState, form: FormData): Promise<FormState> {

@@ -5,7 +5,7 @@ import iconDark from "@brand/logos/icon-dark.svg";
 import iconLight from "@brand/logos/icon-light.svg";
 import { Link } from "@/i18n/navigation";
 import { brandName } from "@/lib/brand";
-import { timeOf, zone } from "@/lib/time";
+import { dayOf, timeOf, zone } from "@/lib/time";
 import { CheckIcon, ErrorIcon, InfoIcon, SuccessIcon, WarningIcon } from "./icons";
 
 export function Logo({ inverse = false }: { inverse?: boolean }) {
@@ -47,6 +47,10 @@ export function DateText({ value }: { value: string }) {
 }
 export function DateTimeText({ value }: { value: string }) {
   return <><DateText value={value} />{" "}<time className="num" dir="ltr" dateTime={value}>{timeOf(value)}</time></>;
+}
+/** The time today, the date before that. */
+export function ShortTime({ value }: { value: string }) {
+  return <span className="text-caption is-muted">{dayOf(value) === dayOf(new Date().toISOString()) ? <time className="num" dir="ltr" dateTime={value}>{timeOf(value)}</time> : <DateText value={value} />}</span>;
 }
 /** Status in words. Colour and tick only repeat it. */
 export function Tag({ kind, children }: { kind?: "success" | "warning" | "error"; children: ReactNode }) {

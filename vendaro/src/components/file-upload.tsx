@@ -9,14 +9,14 @@ type Item = { id: number; name: string; error?: FileError };
 const images = "image/jpeg,image/png,image/webp";
 
 /** Sends each chosen file at once. A failed file stays listed with its reason until it is dismissed. */
-export function FileUpload({ target, label, product }: { target: "sample" | "factory" | "document" | "profile" | "product"; label: string; product?: string }) {
+export function FileUpload({ target, label, product, request }: { target: "sample" | "factory" | "document" | "profile" | "product" | "request"; label: string; product?: string; request?: string }) {
   const t = useTranslations("files");
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const next = useRef(0);
   const [items, setItems] = useState<Item[]>([]);
   const [kind, setKind] = useState("commercial_register");
-  const isDocument = target === "document";
+  const isDocument = target === "document", pdfs = isDocument || target === "request";
 
   async function send(files: File[]) {
     const queue = files.map((file) => ({ id: next.current++, file }));
@@ -27,8 +27,9 @@ export function FileUpload({ target, label, product }: { target: "sample" | "fac
         const body = new FormData();
         body.set("file", file); body.set("target", target); body.set("kind", kind);
         if (product) body.set("product", product);
+        if (request) body.set("request", request);
         try {
-          const response = await fetch("/api/supplier-files", { method: "POST", body });
+          const response = await fetch(request ? "/api/request-files" : "/api/supplier-files", { method: "POST", body });
           if (!response.ok) error = ((await response.json()) as { error: FileError }).error;
         } catch {
           error = "unknown";
@@ -52,7 +53,7 @@ export function FileUpload({ target, label, product }: { target: "sample" | "fac
         <button type="button" className="btn btn--secondary" aria-label={`${t("add")}: ${label}`} aria-busy={busy || undefined} onClick={() => { if (!busy) input.current?.click(); }}>
           {busy ? <span className="spinner" aria-hidden="true" /> : <UploadIcon />}{t("add")}
         </button>
-        <input ref={input} type="file" hidden multiple accept={isDocument ? `application/pdf,${images}` : images} data-target={target}
+        <input ref={input} type="file" hidden multiple accept={pdfs ? `application/pdf,${images}` : images} data-target={target}
           onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ""; if (files.length) void send(files); }} />
       </div>
       <ul className="stack" aria-live="polite" style={{ "--gap": "var(--space-2)", listStyle: "none", margin: 0, padding: 0 } as React.CSSProperties} hidden={!items.length}>

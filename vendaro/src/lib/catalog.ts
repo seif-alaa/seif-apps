@@ -13,7 +13,7 @@ export type ProductCardData = {
 };
 export type SupplierCardData = {
   id: string; name: string | null; nameLocale: string | null; track: "own_factory" | "without_factory" | null; demo: boolean; city: string | null; country: string | null; categories: string[];
-  photo: string | null; products: number; moqMin: number | null; moqMax: number | null; unit: string | null; leadMin: number | null; leadMax: number | null;
+  photo: string | null; products: number; moqMin: number | null; moqMax: number | null; unit: string | null; leadMin: number | null; leadMax: number | null; replyMinutes: number | null;
 };
 export type SupplierPageData = SupplierCardData & { about: string | null; aboutLocale: string | null; interviewOn: string; qualityOn: string; lastCheckedOn: string | null; photos: string[] };
 export type ProductPageData = ProductCardData & { description: string | null; descriptionLocale: string | null; samples: boolean; category: string; categorySlug: string; options: string[]; photos: string[]; maker: SupplierPageData };

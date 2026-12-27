@@ -9,6 +9,11 @@ export const photoWidths = [480, 960] as const;
 /** The file, and for photos the smaller copies stored next to it. */
 export type Prepared = { files: { name: string; body: Buffer }[]; type: string };
 export const smallCopy = (path: string, width: number) => path.replace(/\.webp$/, `-${width}.webp`);
+/** A file name people may see: no path, no line breaks, not endless. Images were redrawn, so they end in .webp. */
+export function shownName(name: string, type: string) {
+  const clean = name.replace(/^.*[\\/]/, "").replace(/[\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "").replace(/\.[a-z0-9]{1,5}$/i, "").trim().slice(0, 120) || "file";
+  return `${clean}.${type === "application/pdf" ? "pdf" : "webp"}`;
+}
 /** Every stored object that belongs to one file. */
 export const allCopies = (path: string) => (path.endsWith(".webp") ? [path, ...photoWidths.map((w) => smallCopy(path, w))] : [path]);
 

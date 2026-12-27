@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { SavedDrafts } from "@/components/saved-drafts";
 import { Shell } from "@/components/shell";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
@@ -19,6 +20,7 @@ export default async function Page({ searchParams }: PageProps<"/[locale]/check-
       <div className="narrow">
         <h1 className="text-h1">{t("checkTitle")}</h1>
         <p>{t("checkBody")}</p>
+        <SavedDrafts />
         <p className="is-secondary">{t("checkAgain")} <Link className="link" href={back[String(from)] ?? "/sign-up"}>{c("tryAgain")}</Link></p>
       </div>
     </Shell>

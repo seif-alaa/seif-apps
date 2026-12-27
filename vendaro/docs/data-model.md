@@ -56,17 +56,22 @@ After approval, legal name, factory address, track and documents change only thr
 - **search_events** (C): words, language, number of results. No user is stored.
 
 ## Conversations
-- **conversations, messages** (A, screens in D): one per buyer and company. `start_conversation()` is the only way to open one. A retry cannot send twice.
-- `conversation_parties()` returns names only. No email or phone is ever returned.
-- Admins cannot read conversations. Access after a report, and its log, arrive in D.
-- **attachments, read markers, reports** (D).
+- **conversations, messages** (A, extended in D): one per buyer and company. `send_message()` is the only way to write, and it opens the conversation when needed. `(sender_id, client_key)` is unique, so a retry cannot send twice.
+- **message_attachments** (D): images and PDFs, private bucket `message-files`. Readable by both sides, and by an admin for a day after a logged reading while the report is open.
+- **conversation_reads** (D): how far each person has read. Unread counts come from it.
+- **conversation_blocks** (D): one row per side. Either row pauses the conversation for both.
+- **conversation_reports** (D): who reported, why, and how it was closed. `read_reported_conversation()` writes the log entry and then returns the messages. It works only while the report is open.
+- `app.conversation_state()` answers open, suspended, closed or blocked. Every write asks it.
+- `conversation_view()` returns names only. No email or phone is ever returned.
+- **app.reply_times** (D): one row per answered wait. `app.reply_minutes()` is the only definition of the usual reply time.
+- **visitor_drafts** (D): what a visitor wrote before signing in, for 7 days. No access except the server.
 
 ## Sourcing requests
 - **sourcing_requests, sourcing_request_matches** (A, screens in D): readable by the buyer, admins and matched suppliers. A supplier sees its own match only, and never the buyer's contact details.
-- **request files** (D).
+- **request_files** (D): private bucket `request-files`, the same readers as the request.
 
 ## Notifications (D)
-**notifications** is one row per event and person. **notification_deliveries** is one row per channel, with status and retries. **notification_channels** lists the channels: in-app and email. WhatsApp or SMS is one new row and one new sender.
+**notifications** is one row per event and person; events of the same conversation or supplier join one unread row. **notification_deliveries** is one row per channel, with status and retries. **notification_channels** lists the channels: in-app and email. **notification_kinds** gives each kind its topic and delay. **notification_preferences** switches a topic off per channel. WhatsApp or SMS is one new row and one new sender.
 
 ## Business numbers for the admin
 Calculated from real rows: searches with no results (C), messages sent, reply rate and reply time (D), applications by stage (B).

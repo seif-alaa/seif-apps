@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { CardGrid, Categories, ChecksList, Gallery, Made, Place, ProductCard, SupplierSpecs } from "@/components/catalog";
 import { ProductIcon, ShieldIcon } from "@/components/icons";
 import { Pager } from "@/components/list";
-import { SaveButton } from "@/components/save-button";
+import { MessageAction } from "@/components/message-action";
 import { Shell } from "@/components/shell";
 import { DateText, Empty, Tag } from "@/components/ui";
 import { VerifiedBadge } from "@/components/verified-badge";
@@ -27,7 +27,7 @@ export default async function Page({ params, searchParams }: PageProps<"/[locale
   const [t, b, c, list, mine] = await Promise.all([getTranslations("catalog"), getTranslations("badge"), getTranslations("common"), about ? null : searchProducts(locale, { page }, { supplier: s.id }), savedIds("supplier", [s.id])]);
   const saved = await savedIds("product", list?.items.map((p) => p.id) ?? []), path = `/suppliers/${s.id}`;
   return (
-    <Shell tab="none">
+    <Shell>
       <div className="page">
         <div className="profile">
           <div className="stack" style={{ "--gap": "var(--space-6)" } as React.CSSProperties}>
@@ -42,7 +42,7 @@ export default async function Page({ params, searchParams }: PageProps<"/[locale
           <aside className="stack">
             <div className="action-card">
               <SupplierSpecs s={s} />
-              <SaveButton kind="supplier" id={s.id} saved={mine.has(s.id)} name={s.name ?? ""} wide="primary" />
+              <MessageAction s={s} saved={mine.has(s.id)} />
               <p className="text-body-sm is-secondary">{t("sampleAdvice")}</p>
             </div>
             <section className="verified-panel" id="verification" aria-label={brandBadge(locale)}>

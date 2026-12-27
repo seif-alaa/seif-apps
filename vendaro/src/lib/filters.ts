@@ -2,7 +2,7 @@ import { westernDigits } from "./validation";
 
 type Params = Record<string, string | string[] | undefined>;
 export const leadChoices = [7, 14, 30, 60] as const;
-export const sorts = ["best", "moq", "lead"] as const;
+export const sorts = ["best", "moq", "reply", "lead"] as const;
 export const catalogPageSize = 24;
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)?.trim() ?? "";
