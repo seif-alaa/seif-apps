@@ -4,7 +4,8 @@ import { Photo } from "@/components/catalog";
 import { Dashboard } from "@/components/dashboard";
 import { FileUpload } from "@/components/file-upload";
 import { Form, Submit, TextArea } from "@/components/form";
-import { Banner, Tag } from "@/components/ui";
+import { NoPlan } from "@/components/plan";
+import { Tag } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { approvedSupplier } from "@/lib/own-products";
@@ -42,7 +43,7 @@ export default async function Page() {
   return (
     <Dashboard area="supplier" current="/supplier/profile">
       <div className="results-head"><h1 className="text-h1">{t("profileTitle")}</h1>{isPublic && <Link className="btn btn--secondary" href={`/suppliers/${id}`}>{t("view")}</Link>}</div>
-      {!isPublic && <Banner kind="warning" title={t("noPlanTitle")}>{t("noPlanBody")}</Banner>}
+      {!isPublic && <NoPlan owner={true} />}
       <Form action={saveAbout} saved={c("saved")}>
         <TextArea name="aboutEn" label={t("aboutEn")} help={t("aboutHelp")} maxLength={4000} initial={about("en")} />
         <TextArea name="aboutAr" label={t("aboutAr")} maxLength={4000} initial={about("ar")} />

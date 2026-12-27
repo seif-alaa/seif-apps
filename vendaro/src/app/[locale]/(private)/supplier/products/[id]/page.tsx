@@ -8,6 +8,7 @@ import { Form, Submit } from "@/components/form";
 import { FormDialog } from "@/components/form-dialog";
 import { ProductForm } from "@/components/product-form";
 import { productState, ProductState } from "@/components/product-status";
+import { NoPlan } from "@/components/plan";
 import { Banner } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
@@ -36,7 +37,7 @@ export default async function Page({ params }: PageProps<"/[locale]/supplier/pro
       <h1 className="text-h1"><bdi lang={name?.locale}>{name?.name}</bdi></h1>
       {p.hidden_at && <Banner kind="error" title={t("hidden")}><p className="prose"><bdi>{p.hidden_reason}</bdi></p></Banner>}
       {state === "refused" && <Banner kind="warning" title={t("refused")}><p className="prose"><bdi>{p.review_note}</bdi></p></Banner>}
-      {!own.isPublic && p.status !== "draft" && <Banner kind="warning" title={t("noPlanTitle")}>{t("noPlanBody")}</Banner>}
+      {!own.isPublic && p.status !== "draft" && <NoPlan owner={own.owner} />}
       <div className="dash-cols">
         <aside className="stack" style={{ "--gap": "var(--space-6)" } as React.CSSProperties}>
           <section className="action-card">

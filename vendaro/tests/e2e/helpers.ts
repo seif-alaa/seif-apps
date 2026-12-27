@@ -116,6 +116,11 @@ export async function shop(email: string, over: object = {}) {
   ok(await service.from("products").update({ status: "live", review: "approved", published_at: new Date().toISOString(), ...over }).eq("id", product).select());
   return { supplier, product, word };
 }
+/** Makes sure there is a price and a way to pay. Marked as an example, so demo:remove clears it. */
+export async function offer() {
+  await service.from("plan_settings").update({ price: 500, currency_code: "EGP", is_example: true, instructions: { en: "Bank: Test Bank\nAccount: 0000-TEST", ar: "البنك: بنك تجريبي\nالحساب: 0000-TEST" } }).is("price", null);
+  return ok(await service.from("plan_settings").select("*").single());
+}
 export async function openSlot(admin: string, minutesFromNow: number) {
   const { data: { users } } = await service.auth.admin.listUsers({ perPage: 1000 });
   return ok(await service.from("interview_slots").insert({ created_by: users.find((u) => u.email === admin)!.id, starts_at: new Date(Date.now() + minutesFromNow * 60_000).toISOString(), minutes: 30, method: "video", place: "https://meet.test/abc" }).select("id").single()).id as string;

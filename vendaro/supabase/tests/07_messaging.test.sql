@@ -1,5 +1,6 @@
 begin;
-delete from conversations; delete from suppliers; delete from sourcing_requests; -- demo data; rolled back at the end
+set local client_min_messages = warning;
+truncate conversations, suppliers, sourcing_requests cascade; -- demo data; rolled back at the end
 \ir setup/helpers.psql
 select no_plan();
 select pg_temp.new_user('buyer@test.dev', '{"display_name":"Sara"}') as buyer \gset

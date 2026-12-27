@@ -41,6 +41,10 @@ If the image registry refuses downloads, set `SUPABASE_INTERNAL_IMAGE_REGISTRY=d
 - Live updates: the database announces ids only, on a private channel per person. `/api/live` listens with that person's session and passes them on. `useNews` in `src/components/live.tsx` is the only listener in the page.
 - A new notification: a row in `notification_kinds`, a call to `app.notify()`, texts in `notices`, a path in `src/lib/notices.ts`. Emails never contain the text of a message.
 - A new channel such as WhatsApp: a row in `notification_channels` and a sender in `src/lib/channels.ts` with the same name.
+- `app.plan_status()` is the only definition of a plan's state. Dates decide on each read. `run_plan_jobs()` (every minute, `src/lib/jobs.ts`) only reminds, notifies and lists what a provider must stop.
+- Online payment: `src/lib/payments.ts` holds the provider interface. A new provider: one object there, `PAYMENT_PROVIDER`, its messages to `/api/payments/<name>`. Only `apply_payment_event()` changes a plan, after the signature check, and only the server may call it.
+- Card details never reach us: people type them on the provider's page. The database refuses anything that looks like a card number.
+- An UPDATE in a function called through the API needs a WHERE, even for a one-row table. pgTAP does not notice this, page tests do.
 - No invented numbers. Hide what has no data.
 - No model names in commits or code.
 
@@ -49,7 +53,11 @@ If the image registry refuses downloads, set `SUPABASE_INTERNAL_IMAGE_REGISTRY=d
 - One supplier company per person at launch. The tables allow more, and staff.
 - After approval, legal name, factory address, track and documents go to review. The live record waits.
 - First 3 products of a supplier need admin approval, then publishing is instant. Edits to a live product are instant too. An admin can hide any product.
-- Until Phase E an admin sets a supplier's plan by hand on the supplier page (free period, or paid outside the site), and the plan ends by itself.
+- One monthly plan. Price, currency, free days, grace days and payment details are in Admin, Subscriptions, Plan settings. No price: nobody can pay.
+- No real payment provider yet. `PAYMENT_PROVIDER=test` is a practice page that works on localhost only. Without a provider suppliers pay outside the site, press "I have paid", and an admin confirms or refuses.
+- Paid months are added after the free or paid time that is left. A new price does not change an online subscription that is running.
+- Online plans get one extra day for the renewal message. Cancelled: public until the paid date. Cancelled while a payment is failing: hidden at once.
+- A reminder goes out once, five days before a plan ends that will not renew. Only the owner sees and pays the subscription.
 - Filters live in the address (`src/lib/filters.ts`). Category pages and "all" are for search engines, other filter combinations are not. Demo entries never are.
 - Views and searches are counted by the server after the page is sent (`src/lib/stats.ts`), once per visitor in a while. No person is stored. Searches that look like an email or phone are skipped.
 - "Message supplier" is the blue button on product and supplier pages, "Message again" once there is a conversation. Below 1024px it sits in the bar at the bottom.
@@ -58,7 +66,7 @@ If the image registry refuses downloads, set `SUPABASE_INTERNAL_IMAGE_REGISTRY=d
 - Limits: 30 messages in 5 minutes, 20 new conversations and 10 requests a day, 5 files of 10 MB per message.
 - An admin reads a conversation only while its report is open, with a button. Each press is a log entry.
 - Suppliers matched to a request see it without the buyer's name. The name appears when they answer.
-- Free period: days from approval, set by the admin, can be extended. Failed payment: 7 days of grace. Reapply after 30 days by default.
+- Free period: days from approval, set by the admin, can be extended on the supplier page, once per company. Failed payment: 7 days of grace, more failures do not make it longer. Reapply after 30 days by default.
 - Approval needs both checks recorded with a date and a private note. Payment is not looked at. An approved supplier without a plan is not public.
 - After a rejection the answers carry over to the next attempt, the checks do not.
 - Interview times are entered and shown in Cairo time (`src/lib/time.ts`).
@@ -69,6 +77,6 @@ If the image registry refuses downloads, set `SUPABASE_INTERNAL_IMAGE_REGISTRY=d
 - Sessions are in httpOnly cookies, so sign-in runs on the server. Rate limits are ours (`src/lib/rate-limit.ts`), because the login server sees one address for everybody.
 
 ## Phases
-A foundation (done), B applications (done), C products and search (done), D messaging, notifications and requests (done), E subscriptions, F hardening and deployment guide. Stop after each one and report.
+A foundation (done), B applications (done), C products and search (done), D messaging, notifications and requests (done), E subscriptions (done), F hardening and deployment guide. Stop after each one and report.
 
-For the deployment guide (F): database and file backups with a restore test; the host must overwrite `X-Forwarded-For`, because rate limits trust it; login server limits per address must be raised for the site's server; real email sender (`SMTP_URL`, `EMAIL_FROM`, and the login server); a server that stays on, because it sends the emails and holds live connections; final legal texts.
+For the deployment guide (F): database and file backups with a restore test; the host must overwrite `X-Forwarded-For`, because rate limits trust it; login server limits per address must be raised for the site's server; real email sender (`SMTP_URL`, `EMAIL_FROM`, and the login server); the payment provider the owner chooses, with its keys and message address; a server that stays on, because it sends the emails and holds live connections; final legal texts.

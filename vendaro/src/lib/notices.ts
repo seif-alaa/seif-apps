@@ -11,6 +11,7 @@ export function noticePath(n: Notice): string {
   if (n.kind === "request_match") return `/supplier/requests/${n.requestId}`;
   if (n.kind === "saved_news") return `/suppliers/${n.supplierId}`;
   if (n.kind.startsWith("product_")) return `/supplier/products/${n.productId}`;
+  if (n.kind.startsWith("plan_") || n.kind.startsWith("payment_")) return "/supplier/plan";
   return n.kind.startsWith("change_") ? "/supplier/verification" : "/supplier";
 }
 type Say = (key: string, values?: Record<string, string | number>) => string;

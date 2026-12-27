@@ -15,6 +15,8 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/admin/lo
   return pageMeta((await params).locale as Locale, "/admin/log", t("log"), false);
 }
 const pages: Record<string, string> = { application: "/admin/applications", supplier: "/admin/suppliers", product: "/admin/products", category: "/admin/categories", sourcing_request: "/admin/requests" };
+/** Entries about one page instead of one thing. */
+const fixed: Record<string, string> = { plan: "/admin/subscriptions/settings" };
 export default async function Page({ searchParams }: PageProps<"/[locale]/admin/log">) {
   await requireSession("admin", "/admin/log");
   const { page, from, to } = paging((await searchParams).page);
@@ -35,7 +37,7 @@ export default async function Page({ searchParams }: PageProps<"/[locale]/admin/
             const text = x.has(r.action as "unknown") ? x(r.action as "unknown") : x("unknown");
             return (
               <tr key={r.id}><td>{text}</td><td><bdi>{names.get(r.admin_id ?? "") ?? t("noName")}</bdi></td><td><DateTimeText value={r.created_at} /></td>
-                <td>{pages[r.target_type] && <Link className="link" href={`${pages[r.target_type]}/${r.target_id}`} aria-label={`${c("open")}: ${text}`}>{c("open")}</Link>}</td></tr>
+                <td>{(fixed[r.target_type] ?? pages[r.target_type]) && <Link className="link" href={fixed[r.target_type] ?? `${pages[r.target_type]}/${r.target_id}`} aria-label={`${c("open")}: ${text}`}>{c("open")}</Link>}</td></tr>
             );
           })}
         </Table>

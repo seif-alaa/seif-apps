@@ -1,5 +1,6 @@
 import "server-only";
 import { channels, type Outgoing } from "./channels";
+import { providerNamed } from "./payments";
 import { serviceDb } from "./supabase";
 
 /** Sends what is due on every channel. Several servers can run this at once: the database hands each delivery to one of them. */
@@ -17,6 +18,20 @@ export async function sendDue() {
     }));
   }
 }
+/** Reminders, ended plans, and subscriptions the provider must stop. Who is public never waits for this: the dates decide. */
+async function plans() {
+  const db = serviceDb(), { data, error } = await db.rpc("run_plan_jobs");
+  if (error) throw new Error(error.message);
+  for (const s of data) {
+    const provider = providerNamed(s.provider);
+    if (!provider) { console.error("plans: no provider", s.provider); continue; }
+    try {
+      await provider.setRenewal(s.provider_ref, false);
+      const done = await db.rpc("provider_stopped", { p_provider: s.provider, p_ref: s.provider_ref });
+      if (done.error) throw new Error(done.error.message);
+    } catch (e) { console.error("plans: stop", s.provider, e instanceof Error ? e.message : e); } // tried again next time
+  }
+}
 /** Texts of visitors who never came back. */
 async function tidy() {
   const { error } = await serviceDb().from("visitor_drafts").delete().lt("created_at", new Date(Date.now() - 7 * 86_400_000).toISOString());
@@ -30,5 +45,6 @@ const repeat = (what: string, run: () => Promise<void>, seconds: number) => {
 export function startJobs() {
   if (!Object.values(channels).some((c) => c.ready())) console.warn("Emails are off: set SMTP_URL and EMAIL_FROM.");
   repeat("deliver", sendDue, 10);
+  repeat("plans", plans, 60);
   repeat("tidy", tidy, 3600);
 }

@@ -18,19 +18,20 @@ export default async function Page() {
   await requireSession("admin", "/admin");
   const supabase = await db();
   const head = { count: "exact", head: true } as const;
-  const [t, n, stages, changes, deletions, rechecks, products, empty, requests, reports, numbers] = await Promise.all([
+  const [t, n, stages, changes, deletions, rechecks, products, empty, requests, reports, numbers, claims] = await Promise.all([
     getTranslations("admin"), getTranslations("nav"), supabase.from("application_stage_counts").select("status, total"),
     supabase.from("supplier_change_requests").select("id", head).eq("status", "pending"),
     supabase.from("account_deletion_requests").select("id", head).eq("status", "pending"),
     supabase.from("supplier_state").select("supplier_id", head).not("approved_at", "is", null).lte("recheck_on", isoDay()),
     supabase.from("products").select("id", head).eq("review", "waiting"), supabase.rpc("searches_without_results", { p_days: 30 }),
     supabase.from("sourcing_requests").select("id", head).eq("status", "open"), supabase.from("conversation_reports").select("id", head).is("closed_at", null), supabase.rpc("admin_message_numbers", { p_days: 30 }),
+    supabase.from("subscription_payments").select("id", head).eq("status", "claimed"),
   ]);
-  const error = stages.error ?? changes.error ?? deletions.error ?? rechecks.error ?? products.error ?? empty.error ?? requests.error ?? reports.error ?? numbers.error;
+  const error = stages.error ?? changes.error ?? deletions.error ?? rechecks.error ?? products.error ?? empty.error ?? requests.error ?? reports.error ?? numbers.error ?? claims.error;
   if (error) throw error;
   const count = (status: string) => stages.data!.find((s) => s.status === status)?.total ?? 0;
   const waiting = [
-    [t("newApplications"), count("applied"), "/admin/applications?stage=applied"], [t("productsWaiting"), products.count ?? 0, "/admin/products?status=waiting"], [t("reportsWaiting"), reports.count ?? 0, "/admin/reports"], [t("requestsWaiting"), requests.count ?? 0, "/admin/requests?status=open"], [t("changesWaiting"), changes.count ?? 0, "/admin/changes"],
+    [t("newApplications"), count("applied"), "/admin/applications?stage=applied"], [t("productsWaiting"), products.count ?? 0, "/admin/products?status=waiting"], [t("paymentsWaiting"), claims.count ?? 0, "/admin/subscriptions?status=claimed"], [t("reportsWaiting"), reports.count ?? 0, "/admin/reports"], [t("requestsWaiting"), requests.count ?? 0, "/admin/requests?status=open"], [t("changesWaiting"), changes.count ?? 0, "/admin/changes"],
     [t("rechecksDue"), rechecks.count ?? 0, "/admin/suppliers?status=recheck"], [n("accounts"), deletions.count ?? 0, "/admin/accounts"],
   ] as const;
   const talk = numbers.data as { messages: number; conversations: number; answered: number; replyMinutes: number | null }, num = (v: number | string) => <span className="num" dir="ltr">{v}</span>;

@@ -38,7 +38,8 @@ test("a supplier publishes, an admin approves and starts a plan, buyers find it 
   // Approved, but without a plan nobody sees it.
   expect((await b.goto(`/en/products/${id}`))!.status()).toBe(404);
   await a.goto(`/en/admin/suppliers/${supplier}`);
-  await a.getByRole("button", { name: t.admin.planSave }).click();
+  await a.getByRole("button", { name: t.admin.planChange }).click();
+  await a.getByRole("dialog").getByRole("button", { name: t.admin.planSave }).click();
   await expect(a.getByText(t.admin.visible)).toBeVisible();
 
   // Spelled another way: ه for ة, no hamza or vowel marks. The Arabic name shows on the English page too.
@@ -89,7 +90,7 @@ test("a supplier publishes, an admin approves and starts a plan, buyers find it 
   await a.goto(`/en/admin/suppliers/${supplier}`);
   await a.getByRole("button", { name: t.admin.planEnd }).click();
   await a.getByRole("dialog").getByRole("button", { name: t.admin.planEnd }).click();
-  await expect(a.getByText(t.admin.notVisible)).toBeVisible();
+  await expect(a.getByText(t.admin.notVisible, { exact: true })).toBeVisible();
   for (const path of [`/en/suppliers/${supplier}`, `/en/products/${id}`]) expect((await b.goto(path))!.status()).toBe(404);
 });
 

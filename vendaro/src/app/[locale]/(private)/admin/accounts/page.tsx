@@ -26,7 +26,7 @@ export default async function Page() {
     <Dashboard area="admin" current="/admin/accounts">
       <h1 className="text-h1">{t("deletionTitle")}</h1>
       {!requests.length ? <Empty icon={<UserXIcon size="lg" />} title={t("deletionEmpty")} body={t("deletionEmptyBody")} /> : (
-        <Table label={t("deletionTitle")} head={[t("person"), t("asked"), t("reason")]}>
+        <Table label={t("deletionTitle")} head={[t("person"), t("when"), t("reason")]}>
           {requests.map((r) => <tr key={r.id}><td><bdi>{names.get(r.user_id) ?? t("noName")}</bdi></td><td><DateText value={r.requested_at} /></td><td className="prose"><bdi>{r.reason ?? t("noReason")}</bdi></td></tr>)}
         </Table>
       )}

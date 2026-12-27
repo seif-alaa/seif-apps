@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { company, expect, locales, openSlot, service, shop, signIn, talk, test, texts, userId } from "./helpers";
+import { company, expect, locales, offer, openSlot, service, shop, signIn, talk, test, texts, userId } from "./helpers";
 
 const sizes = { mobile: { width: 375, height: 812 }, tablet: { width: 768, height: 1024 }, desktop: { width: 1280, height: 900 } };
 const publicPages = ["", "/sign-in", "/sign-up", "/forgot-password", "/reset-password", "/check-email", "/auth/confirm", "/supplier/sign-in", "/supplier/sign-up", "/admin/sign-in", "/terms", "/privacy", "/requests/new", "/no-such-page"];
@@ -14,6 +14,7 @@ async function inspect(page: Page, path: string | null, l: string, size: keyof t
   // Visible, not just present: while a page streams in, its content waits hidden behind the loading screen.
   await expect(page.locator("h1"), where).toBeVisible();
   await expect(page.locator(".skeleton"), where).toHaveCount(0);
+  await expect(page.getByRole("main"), `${where}: a text with an unfilled {place}`).not.toContainText(/\{[a-zA-Z]+\}/);
   await expect(page.locator("h1"), where).toHaveCount(1);
   expect(await page.locator(`${(await page.locator("dialog[open]").count()) ? "dialog[open] " : ""}.btn--primary:visible`).count(), `${where}: blue buttons`).toBeLessThanOrEqual(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${where}: sideways scroll`).toBeLessThanOrEqual(0);
@@ -138,6 +139,44 @@ for (const l of locales) for (const size of Object.keys(sizes) as (keyof typeof 
       await page.getByRole("button", { name: texts[l].messages.readButton }).click();
       await expect(page.getByText("Can you make 500 pieces by March?")).toBeVisible();
       await inspect(page, null, l, size, "admin-report-read");
+    });
+    test("subscription pages", async ({ page, account }) => {
+      test.setTimeout(60_000);
+      await offer();
+      const email = await account({ admin: true }), { supplier } = await company(email, "approved"), p = texts[l].plan, a = texts[l].admin, day = (n: number) => new Date(Date.now() + n * 864e5).toISOString();
+      const plan = (row: object) => service.from("supplier_subscriptions").upsert({ supplier_id: supplier, grace_ends_at: null, provider: null, provider_ref: null, price: null, currency_code: null, ...row });
+      const online = { provider: "test", provider_ref: `test_${supplier}`, price: 500, currency_code: "EGP" };
+      await signIn(page, email, `/${l}/sign-in`, l);
+      await expect(page).toHaveURL(`/${l}`);
+      await inspect(page, "/supplier/plan", l, size, "plan-none");
+      await inspect(page, `/admin/suppliers/${supplier}`, l, size, "admin-plan-none");
+      await plan({ status: "trial", current_period_end: day(20) });
+      await inspect(page, "/supplier/plan", l, size, "plan-trial");
+      await inspect(page, "/supplier", l, size, "overview-trial");
+      await service.from("subscription_payments").insert([{ supplier_id: supplier, amount: 500, currency_code: "EGP", status: "refused", reference: "TR-1", note: "No transfer arrived.", decided_at: day(-1) }, { supplier_id: supplier, amount: 500, currency_code: "EGP", status: "claimed", reference: "TR-2" }]);
+      await inspect(page, "/supplier/plan", l, size, "plan-claimed");
+      for (const path of ["/admin", "/admin/subscriptions", "/admin/subscriptions?status=payment_failed", "/admin/subscriptions/settings"]) await inspect(page, path, l, size);
+      await inspect(page, `/admin/suppliers/${supplier}`, l, size, "admin-plan-claimed");
+      await page.getByRole("button", { name: a.planChange }).click();
+      await inspect(page, null, l, size, "admin-plan-dates");
+      await service.from("subscription_payments").delete().eq("supplier_id", supplier).eq("status", "claimed");
+      await page.goto(`/${l}/admin/suppliers/${supplier}`);
+      await page.getByRole("button", { name: a.recordPayment }).click();
+      await inspect(page, null, l, size, "admin-plan-record");
+      await plan({ status: "active", current_period_end: day(20), ...online });
+      await inspect(page, "/supplier/plan", l, size, "plan-online");
+      await page.getByRole("button", { name: p.cancel }).click();
+      await inspect(page, null, l, size, "plan-cancel");
+      await inspect(page, `/test-payment`, l, size, "test-payment");
+      await plan({ status: "payment_failed", current_period_end: day(-1), grace_ends_at: day(6), ...online });
+      await inspect(page, "/supplier/plan", l, size, "plan-failed");
+      await inspect(page, "/supplier", l, size, "overview-failed");
+      await plan({ status: "cancelled", current_period_end: day(9), ...online });
+      await inspect(page, "/supplier/plan", l, size, "plan-cancelled");
+      await plan({ status: "expired", current_period_end: day(-2) });
+      await inspect(page, "/supplier/plan", l, size, "plan-expired");
+      await service.from("supplier_state").update({ approved_at: null }).eq("supplier_id", supplier);
+      await inspect(page, "/supplier/plan", l, size, "plan-early");
     });
     test("product screens", async ({ page, account }) => {
       const email = await account({ admin: true }), { supplier, product } = await shop(email);

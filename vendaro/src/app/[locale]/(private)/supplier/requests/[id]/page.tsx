@@ -20,7 +20,7 @@ export default async function Page({ params }: PageProps<"/[locale]/supplier/req
   const { id } = await params, { membership } = await requireSupplier(`/supplier/requests/${id}`), locale = await getLocale();
   if (!isId(id)) notFound();
   const supabase = await db(), supplier = membership.supplier_id;
-  const [t, found, sent, access] = await Promise.all([getTranslations("requests"), supabase.from("sourcing_request_matches").select(`sourcing_requests(${requestColumns})`).eq("request_id", id).eq("supplier_id", supplier).maybeSingle(),
+  const [t, p, found, sent, access] = await Promise.all([getTranslations("requests"), getTranslations("plan"), supabase.from("sourcing_request_matches").select(`sourcing_requests(${requestColumns})`).eq("request_id", id).eq("supplier_id", supplier).maybeSingle(),
     supabase.from("messages").select("conversation_id, conversations!inner(supplier_id)").eq("request_id", id).eq("sender_side", "supplier").eq("conversations.supplier_id", supplier).limit(1).maybeSingle(), supabase.rpc("supplier_visibility", { p_supplier: supplier })]);
   if (found.error ?? sent.error ?? access.error) throw found.error ?? sent.error ?? access.error;
   const r = found.data?.sourcing_requests;
@@ -33,7 +33,7 @@ export default async function Page({ params }: PageProps<"/[locale]/supplier/req
         <aside className="stack">
           <section className="action-card">
             {sent.data ? <><h2 className="text-h3">{t("youAnswered")}</h2><Link className="btn btn--primary btn--block" href={`/supplier/messages/${sent.data.conversation_id}`}>{t("openAnswer")}</Link></>
-              : r.status === "closed" ? <Banner kind="info">{t("closedForSupplier")}</Banner> : access.data !== "public" ? <Banner kind="warning">{t("needPlan")}</Banner>
+              : r.status === "closed" ? <Banner kind="info">{t("closedForSupplier")}</Banner> : access.data !== "public" ? <Banner kind="warning" action={membership.role === "owner" && <Link className="link" href="/supplier/plan">{p("goTo")}</Link>}>{t("needPlan")}</Banner>
               : <><h2 className="text-h3">{t("answer")}</h2><p className="text-body-sm is-secondary">{t("answerBody")}</p><MessageForm supplier={supplier} name="" request={r.id} signedIn /></>}
           </section>
         </aside>

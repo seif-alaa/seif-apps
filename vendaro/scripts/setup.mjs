@@ -44,6 +44,7 @@ const values = {
   SUPABASE_SECRET_KEY: get("SECRET_KEY"),
   SMTP_URL: `smtp://127.0.0.1:${mailPort}`,
   EMAIL_FROM: "hello@marketplace.test",
+  PAYMENT_PROVIDER: "test",
 };
 if (Object.values(values).some((v) => !v)) throw new Error("Could not read the local keys from Supabase.");
 

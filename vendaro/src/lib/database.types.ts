@@ -581,6 +581,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"plan_settings": {
+                  Row: {
+                    "currency_code": string,"free_days": number,"grace_days": number,"id": boolean,"instructions": NonNullable<Json>,"is_example": boolean,"price": number | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "currency_code"?: string,"free_days"?: number,"grace_days"?: number,"id"?: boolean,"instructions"?: NonNullable<Json>,"is_example"?: boolean,"price"?: number | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "currency_code"?: string,"free_days"?: number,"grace_days"?: number,"id"?: boolean,"instructions"?: NonNullable<Json>,"is_example"?: boolean,"price"?: number | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "plan_settings_currency_code_fkey"
+      columns: ["currency_code"]
+isOneToOne: false
+      referencedRelation: "currencies"
+      referencedColumns: ["code"]
+    }
+                  ]
                 },"product_customisations": {
                   Row: {
                     "option_code": string,"product_id": string
@@ -901,6 +921,32 @@ isOneToOne: false
       referencedColumns: ["code"]
     }
                   ]
+                },"subscription_payments": {
+                  Row: {
+                    "amount": number,"covers_until": string | null,"created_at": string,"created_by": string | null,"currency_code": string,"decided_at": string | null,"decided_by": string | null,"id": string,"months": number,"note": string | null,"provider": string | null,"reference": string | null,"status": string,"supplier_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"covers_until"?: string | null,"created_at"?: string,"created_by"?: string | null,"currency_code": string,"decided_at"?: string | null,"decided_by"?: string | null,"id"?: string,"months"?: number,"note"?: string | null,"provider"?: string | null,"reference"?: string | null,"status": string,"supplier_id": string
+                  }
+                  Update: {
+                    "amount"?: number,"covers_until"?: string | null,"created_at"?: string,"created_by"?: string | null,"currency_code"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"id"?: string,"months"?: number,"note"?: string | null,"provider"?: string | null,"reference"?: string | null,"status"?: string,"supplier_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "subscription_payments_currency_code_fkey"
+      columns: ["currency_code"]
+isOneToOne: false
+      referencedRelation: "currencies"
+      referencedColumns: ["code"]
+    },{
+      foreignKeyName: "subscription_payments_supplier_id_fkey"
+      columns: ["supplier_id"]
+isOneToOne: false
+      referencedRelation: "suppliers"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"supplier_categories": {
                   Row: {
                     "category_id": string,"supplier_id": string
@@ -1055,17 +1101,23 @@ isOneToOne: true
                   ]
                 },"supplier_subscriptions": {
                   Row: {
-                    "current_period_end": string,"grace_ends_at": string | null,"status": string,"supplier_id": string,"updated_at": string
+                    "currency_code": string | null,"current_period_end": string,"grace_ends_at": string | null,"last_event_at": string | null,"price": number | null,"provider": string | null,"provider_ref": string | null,"reminded_for": string | null,"status": string,"supplier_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "current_period_end": string,"grace_ends_at"?: string | null,"status": string,"supplier_id": string,"updated_at"?: string
+                    "currency_code"?: string | null,"current_period_end": string,"grace_ends_at"?: string | null,"last_event_at"?: string | null,"price"?: number | null,"provider"?: string | null,"provider_ref"?: string | null,"reminded_for"?: string | null,"status": string,"supplier_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "current_period_end"?: string,"grace_ends_at"?: string | null,"status"?: string,"supplier_id"?: string,"updated_at"?: string
+                    "currency_code"?: string | null,"current_period_end"?: string,"grace_ends_at"?: string | null,"last_event_at"?: string | null,"price"?: number | null,"provider"?: string | null,"provider_ref"?: string | null,"reminded_for"?: string | null,"status"?: string,"supplier_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "supplier_subscriptions_currency_code_fkey"
+      columns: ["currency_code"]
+isOneToOne: false
+      referencedRelation: "currencies"
+      referencedColumns: ["code"]
+    },{
       foreignKeyName: "supplier_subscriptions_supplier_id_fkey"
       columns: ["supplier_id"]
 isOneToOne: true
@@ -1251,14 +1303,23 @@ isOneToOne: false
 "admin_message_numbers":
 { Args: { "p_days"?: number }; Returns: Json
                            },
+"admin_plan_settings":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "admin_reports":
 { Args: { "p_limit"?: number,"p_locale": string,"p_offset"?: number,"p_open"?: boolean,"p_report"?: string }; Returns: Json
+                           },
+"admin_subscriptions":
+{ Args: { "p_limit"?: number,"p_locale": string,"p_offset"?: number,"p_status"?: string }; Returns: Json
                            },
 "answer_information_request":
 { Args: { "p_answer": string,"p_supplier": string }; Returns: undefined
                            },
 "application_missing":
 { Args: { "p_supplier": string }; Returns: (string)[]
+                           },
+"apply_payment_event":
+{ Args: { "p_amount"?: number,"p_at": string,"p_currency"?: string,"p_event": string,"p_kind": string,"p_payment"?: string,"p_provider": string,"p_ref": string,"p_until"?: string }; Returns: string
                            },
 "approve_application":
 { Args: { "p_application": string,"p_recheck_on"?: string }; Returns: undefined
@@ -1282,6 +1343,9 @@ isOneToOne: false
               "address": string,"id": string,"locale": string,"notification": Json
             }[]
                            },
+"claim_offline_payment":
+{ Args: { "p_reference": string,"p_supplier": string }; Returns: string
+                           },
 "close_report":
 { Args: { "p_close_conversation": boolean,"p_note": string,"p_report": string }; Returns: undefined
                            },
@@ -1299,6 +1363,9 @@ isOneToOne: false
                            },
 "create_supplier_company":
 { Args: { "p_display_name": string,"p_locale": string }; Returns: string
+                           },
+"decide_payment":
+{ Args: { "p_payment": string,"p_reason"?: string,"p_received": boolean }; Returns: undefined
                            },
 "delete_product":
 { Args: { "p_product": string }; Returns: (string)[]
@@ -1345,6 +1412,9 @@ isOneToOne: false
 "my_notifications":
 { Args: { "p_limit"?: number,"p_locale": string,"p_offset"?: number }; Returns: Json
                            },
+"my_plan":
+{ Args: { "p_supplier": string }; Returns: Json
+                           },
 "my_reply_time":
 { Args: { "p_supplier": string }; Returns: Json
                            },
@@ -1365,11 +1435,17 @@ isOneToOne: false
               "description": string,"description_locale": string,"name": string,"name_locale": string
             }[]
                            },
+"provider_stopped":
+{ Args: { "p_provider": string,"p_ref": string }; Returns: undefined
+                           },
 "read_reported_conversation":
 { Args: { "p_locale": string,"p_report": string }; Returns: Json
                            },
 "reapply":
 { Args: { "p_supplier": string }; Returns: undefined
+                           },
+"record_offline_payment":
+{ Args: { "p_amount": number,"p_currency": string,"p_months": number,"p_reference": string,"p_supplier": string }; Returns: undefined
                            },
 "record_recheck":
 { Args: { "p_checked_on": string,"p_recheck_on"?: string,"p_supplier": string }; Returns: undefined
@@ -1410,6 +1486,11 @@ isOneToOne: false
 "review_supplier_change":
 { Args: { "p_approve": boolean,"p_note"?: string,"p_recheck_on"?: string,"p_request": string }; Returns: undefined
                            },
+"run_plan_jobs":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "provider": string,"provider_ref": string
+            }[]
+                           },
 "save_application_company":
 { Args: { "p_city": string,"p_contact_email": string,"p_contact_name": string,"p_contact_phone": string,"p_legal_name": string,"p_names": Json,"p_supplier": string,"p_track": string }; Returns: undefined
                            },
@@ -1418,6 +1499,9 @@ isOneToOne: false
                            },
 "save_category":
 { Args: { "p_active": boolean,"p_category": string,"p_names": Json,"p_parent": string,"p_slug": string,"p_sort": number,"p_terms": string }; Returns: string
+                           },
+"save_plan_settings":
+{ Args: { "p_currency": string,"p_free_days": number,"p_grace_days": number,"p_instructions": Json,"p_price": number }; Returns: undefined
                            },
 "save_product":
 { Args: { "p_category": string,"p_currency": string,"p_descriptions": Json,"p_lead_max": number,"p_lead_min": number,"p_moq": number,"p_names": Json,"p_options": (string)[],"p_price_max": number,"p_price_min": number,"p_product": string,"p_samples": boolean,"p_supplier": string,"p_unit": string }; Returns: string
@@ -1448,6 +1532,9 @@ isOneToOne: false
 "set_notification_preference":
 { Args: { "p_channel": string,"p_enabled": boolean,"p_topic": string }; Returns: undefined
                            },
+"set_plan_renewal":
+{ Args: { "p_renew": boolean,"p_supplier": string,"p_user": string }; Returns: undefined
+                           },
 "set_product_status":
 { Args: { "p_product": string,"p_status": string }; Returns: string
                            },
@@ -1461,6 +1548,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "path": string
             }[]
+                           },
+"start_online_payment":
+{ Args: { "p_provider": string,"p_supplier": string,"p_user": string }; Returns: Json
                            },
 "submit_application":
 { Args: { "p_supplier": string }; Returns: undefined

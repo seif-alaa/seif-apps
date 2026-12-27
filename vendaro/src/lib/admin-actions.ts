@@ -7,7 +7,7 @@ import { redirect } from "@/i18n/navigation";
 import { isId } from "./names";
 import { db } from "./supabase";
 import { zone } from "./time";
-import { approveSchema, categorySchema, checkSchema, fieldErrors, messageSchema, noteSchema, planSchema, reasonSchema, recheckSchema, rejectSchema, slotsSchema, typed } from "./validation";
+import { approveSchema, categorySchema, checkSchema, fieldErrors, messageSchema, noteSchema, paymentSchema, planSchema, planSettingsSchema, reasonSchema, recheckSchema, rejectSchema, slotsSchema, typed } from "./validation";
 
 type Client = Awaited<ReturnType<typeof db>>;
 type Result = PromiseLike<{ error: { message: string } | null }>;
@@ -55,6 +55,12 @@ export async function hideProduct(_: FormState, form: FormData) { return run("hi
 export async function unhideProduct(_: FormState, form: FormData) { return run("unhide product", form, null, (db, id) => db.rpc("unhide_product", { p_product: id })); }
 export async function setPlan(_: FormState, form: FormData) { return run("plan", form, planSchema, (db, id, v) => db.rpc("set_supplier_plan", { p_supplier: id, p_kind: v.kind, p_until: v.until, p_zone: zone })); }
 export async function endPlan(_: FormState, form: FormData) { return run("end plan", form, null, (db, id) => db.rpc("end_supplier_plan", { p_supplier: id })); }
+export async function savePlanSettings(_: FormState, form: FormData) {
+  return run("plan settings", form, planSettingsSchema, (db, _id, v) => db.rpc("save_plan_settings", { p_price: v.price as number, p_currency: v.currency, p_free_days: v.freeDays!, p_grace_days: v.graceDays!, p_instructions: { en: v.payEn, ar: v.payAr } }), false);
+}
+export async function recordPayment(_: FormState, form: FormData) { return run("record payment", form, paymentSchema, (db, id, v) => db.rpc("record_offline_payment", { p_supplier: id, p_months: v.months!, p_amount: v.amount!, p_currency: v.currency, p_reference: v.reference ?? "" })); }
+export async function confirmPayment(_: FormState, form: FormData) { return run("confirm payment", form, null, (db, id) => db.rpc("decide_payment", { p_payment: id, p_received: true })); }
+export async function refusePayment(_: FormState, form: FormData) { return run("refuse payment", form, reasonSchema, (db, id, v) => db.rpc("decide_payment", { p_payment: id, p_received: false, p_reason: v.reason })); }
 
 export async function saveCategory(_: FormState, form: FormData): Promise<FormState> {
   const id = form.get("id"), values = typed(form, ...Object.keys(categorySchema.shape), "active");

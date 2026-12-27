@@ -4,6 +4,7 @@ import { Dashboard } from "@/components/dashboard";
 import { ProductIcon } from "@/components/icons";
 import { Pager, paging, Table } from "@/components/list";
 import { ProductState } from "@/components/product-status";
+import { NoPlan } from "@/components/plan";
 import { Banner, Empty } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
@@ -17,7 +18,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/supplier
   return pageMeta((await params).locale as Locale, "/supplier/products", t("title"), false);
 }
 export default async function Page({ searchParams }: PageProps<"/[locale]/supplier/products">) {
-  const { id, supabase, isPublic } = await approvedSupplier("/supplier/products"), { page, from, to } = paging((await searchParams).page);
+  const { id, supabase, owner, isPublic } = await approvedSupplier("/supplier/products"), { page, from, to } = paging((await searchParams).page);
   const [t, locale, atOnce, list] = await Promise.all([getTranslations("products"), getLocale(), goesLiveAtOnce(id),
     supabase.from("products").select("id, status, review, hidden_at, moq, units(names), product_texts(locale, name), product_views(views)", { count: "exact" }).eq("supplier_id", id)
       .gte("product_views.day", isoDay(-29)).order("updated_at", { ascending: false }).order("id").range(from, to)]);
@@ -26,7 +27,7 @@ export default async function Page({ searchParams }: PageProps<"/[locale]/suppli
   return (
     <Dashboard area="supplier" current="/supplier/products">
       <div className="results-head"><h1 className="text-h1">{t("title")}</h1><Link className="btn btn--primary" href="/supplier/products/new">{t("add")}</Link></div>
-      {!isPublic && <Banner kind="warning" title={t("noPlanTitle")}>{t("noPlanBody")}</Banner>}
+      {!isPublic && <NoPlan owner={owner} />}
       {!atOnce && <Banner kind="info">{t("firstThree")}</Banner>}
       {!rows.length ? <Empty icon={<ProductIcon size="lg" />} title={t("empty")} body={t("emptyBody")} /> : (
         <Table label={t("title")} head={[t("product"), t("status"), t("moq"), t("views")]}>

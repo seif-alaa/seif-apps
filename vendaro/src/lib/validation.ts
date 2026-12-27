@@ -72,6 +72,12 @@ export const productSchema = z.object({
   .refine((v) => !v.leadMin || !v.leadMax || v.leadMax >= v.leadMin, { path: ["leadMax"], message: "range" });
 export const aboutSchema = z.object({ aboutEn: text(4000), aboutAr: text(4000) });
 export const planSchema = z.object({ kind: z.enum(["trial", "active"], "choose"), until: day });
+export const claimSchema = z.object({ reference: optional(z.string().trim().max(120, "reference")) });
+export const paymentSchema = z.object({ months: whole(1, 24, "months").refine((n) => n !== null, "months"), amount: money.refine((n) => n !== null, "price"), currency: z.string().regex(/^[A-Z]{3}$/, "choose"), reference: claimSchema.shape.reference });
+export const planSettingsSchema = z.object({
+  price: money, currency: z.string().regex(/^[A-Z]{3}$/, "choose"), freeDays: whole(0, 730, "freeDays").refine((n) => n !== null, "freeDays"), graceDays: whole(0, 60, "graceDays").refine((n) => n !== null, "graceDays"),
+  payEn: text(3000), payAr: text(3000),
+});
 export const categorySchema = z.object({
   nameEn: required(80, "categoryName"), nameAr: required(80, "categoryName"), slug: z.string().trim().toLowerCase().max(60, "slug").regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "slug"),
   parent: orNull(z.uuid("choose")), terms: z.string().trim().max(500, "text"), order: whole(0, 9999, "number"),

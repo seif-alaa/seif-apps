@@ -37,6 +37,7 @@ async function remove() {
     }
   }
   must(await db.from("suppliers").delete().eq("is_demo", true));
+  must(await db.from("plan_settings").update({ price: null, free_days: 0, instructions: {}, is_example: false }).eq("is_example", true)); // never values an admin saved
   for (const u of demo) must(await db.auth.admin.deleteUser(u.id));
   return demo.length;
 }
@@ -93,7 +94,9 @@ async function add() {
     must(await db.from("applications").insert({ supplier_id: supplier, status: "approved", submitted_at: day(-40), decided_at: day(-20) }));
     must(await db.from("supplier_verifications").update({ interview_passed_on: day(-33).slice(0, 10), quality_passed_on: day(-21).slice(0, 10), last_checked_on: day(-21).slice(0, 10) }).eq("supplier_id", supplier));
     must(await db.from("supplier_state").update({ approved_at: day(-20) }).eq("supplier_id", supplier));
-    must(await db.from("supplier_subscriptions").insert({ supplier_id: supplier, status: "trial", current_period_end: day(365) }));
+    must(await db.from("supplier_subscriptions").upsert({ supplier_id: supplier, status: "trial", current_period_end: day(365) }));
+    // One of them says it has paid, so an admin has something to check.
+    if (i === 1) must(await db.from("subscription_payments").insert({ supplier_id: supplier, amount: 500, currency_code: "EGP", status: "claimed", reference: "DEMO-1001" }));
     const shown = `${supplier}/${randomUUID()}.webp`;
     must(await db.storage.from("supplier-photos").upload(shown, await drawing("factory", "#b4bacb"), { contentType: "image/webp" }));
     must(await db.from("supplier_photos").insert({ supplier_id: supplier, kind: "profile", storage_path: shown, on_profile: true }));
@@ -125,11 +128,14 @@ async function add() {
   const second = await ask({ product: "Caps with a woven label", category_id: categories.caps, quantity: 800, needed_by: day(60).slice(0, 10) });
   must(await db.from("sourcing_request_matches").insert({ request_id: second, supplier_id: first.supplier, matched_by: admin }));
   must(await db.from("sourcing_requests").update({ status: "matched" }).eq("id", second));
+  // An example offer, unless an admin has set one. It is marked as an example, and demo:remove clears it.
+  must(await db.from("plan_settings").update({ price: 500, currency_code: "EGP", free_days: 90, is_example: true, instructions: {
+    en: "Example only. Send the amount by bank transfer to:\nBank: Demo Bank\nAccount: 0000-DEMO", ar: "مثال فقط. حوّل المبلغ إلى:\nالبنك: بنك تجريبي\nالحساب: 0000-DEMO" } }).is("price", null));
   console.log(`Added. Password for all of them: ${password}
   buyer@demo.test      buyer
   supplier@demo.test   supplier owner, application not started
   applicant@demo.test  supplier owner, application sent
-  seller@demo.test     supplier owner, approved, with products, a message and a request
+  seller@demo.test     supplier owner, approved, with products, a message, a request and a free period
   staff@demo.test      buyer and supplier staff
   admin@demo.test      admin`);
 }

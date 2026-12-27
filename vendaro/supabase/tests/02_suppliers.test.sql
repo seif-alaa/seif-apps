@@ -1,5 +1,6 @@
 begin;
-delete from conversations; delete from suppliers; -- demo data would change the counts; rolled back at the end
+set local client_min_messages = warning;
+truncate conversations, suppliers, sourcing_requests cascade; -- demo data; rolled back at the end
 \ir setup/helpers.psql
 select plan(48);
 select pg_temp.new_user('owner@test.dev') as owner \gset

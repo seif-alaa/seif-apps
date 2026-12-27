@@ -5,6 +5,7 @@ import { ConversationRows } from "@/components/conversations";
 import { Dashboard } from "@/components/dashboard";
 import { Form, Submit } from "@/components/form";
 import { RefreshOnNews } from "@/components/live";
+import { NoPlan, PlanCard } from "@/components/plan";
 import { ReplyTime } from "@/components/reply-time";
 import { Banner, DateText, DateTimeText, Details } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
@@ -13,6 +14,7 @@ import { loadApplication } from "@/lib/application";
 import { listConversations } from "@/lib/conversations";
 import { pickName } from "@/lib/names";
 import { pageMeta } from "@/lib/page-meta";
+import { loadPlan } from "@/lib/plans";
 import { requireSupplier } from "@/lib/session";
 import { startAgain } from "@/lib/supplier-actions";
 import { db } from "@/lib/supabase";
@@ -25,8 +27,8 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/supplier
 export default async function Page() {
   const { membership, id } = await requireSupplier("/supplier");
   const supabase = await db();
-  const [t, p, i, c, nav, g, locale, data, team] = await Promise.all([
-    getTranslations("supplier"), getTranslations("application"), getTranslations("interview"), getTranslations("common"), getTranslations("nav"), getTranslations("products"), getLocale(),
+  const [t, p, i, c, nav, g, pl, locale, data, team] = await Promise.all([
+    getTranslations("supplier"), getTranslations("application"), getTranslations("interview"), getTranslations("common"), getTranslations("nav"), getTranslations("products"), getTranslations("plan"), getLocale(),
     loadApplication("supplier", membership.supplier_id),
     supabase.from("supplier_members").select("user_id, role").eq("supplier_id", membership.supplier_id).order("created_at"),
   ]);
@@ -37,9 +39,9 @@ export default async function Page() {
   const { application: a, state, openRequest, interview } = data;
   const name = pickName(data.texts, locale);
   // Everything about buyers appears once the company is approved.
-  const [waiting, requests, reply] = state.approved_at ? await Promise.all([
+  const [waiting, requests, reply, plan] = state.approved_at ? await Promise.all([
     listConversations("supplier", locale, 0, 5, true), supabase.from("sourcing_request_matches").select("request_id, sourcing_requests!inner(status)", { count: "exact", head: true }).eq("supplier_id", membership.supplier_id).neq("sourcing_requests.status", "closed"),
-    supabase.rpc("my_reply_time", { p_supplier: membership.supplier_id }),
+    supabase.rpc("my_reply_time", { p_supplier: membership.supplier_id }), loadPlan(membership.supplier_id),
   ]) : [];
   if (requests?.error ?? reply?.error) throw requests?.error ?? reply?.error;
   const speed = reply?.data as { minutes: number | null; answered: number } | null | undefined;
@@ -53,7 +55,7 @@ export default async function Page() {
     <Dashboard area="supplier" current="/supplier">
       <h1 className="text-h1"><bdi lang={name?.lang}>{name?.text ?? nav("overview")}</bdi></h1>
       {state.suspended_at && <Banner kind="error" title={t("suspendedTitle")}><p>{t("suspendedBody")}</p><p className="prose"><bdi>{state.suspended_reason}</bdi></p></Banner>}
-      {access && access.data !== "public" && <Banner kind="warning" title={g("noPlanTitle")}>{g("noPlanBody")}</Banner>}
+      {access && access.data !== "public" && <NoPlan owner={owner} />}
       {waiting && <RefreshOnNews />}
       {waiting && waiting.total > 0 && (
         <section className="panel" aria-labelledby="waiting"><div className="panel-head"><h2 id="waiting" className="text-h3">{t("waitingTitle", { n: waiting.total })}</h2><Link className="link text-body-sm" href="/supplier/messages">{t("allMessages")}</Link></div>
@@ -74,6 +76,7 @@ export default async function Page() {
         : a.status === "approved" ? <section className="action-card limit"><h2 className="text-h3">{t("approvedTitle")}</h2><p>{t("approvedBody")}</p>{!state.suspended_at && link("/supplier/products", g("title"))}</section>
         : card(t("rejectedTitle"), <><p className="prose"><bdi>{a.rejection_reason}</bdi></p><p>{t.rich("rejectedAgain", { date: () => <DateText value={a.reapply_on!} /> })}</p></>,
           a.reapply_on! <= isoDay() && <Form action={startAgain}><Submit>{t("reapply")}</Submit></Form>)}
+      {plan && <div className="limit"><PlanCard plan={plan} short>{owner && <div className="row"><Link className="btn btn--secondary" href="/supplier/plan">{pl("manage")}</Link></div>}</PlanCard></div>}
       {speed && <section className="action-card limit"><h2 className="text-h3">{t("replyTitle")}</h2>{speed.minutes ? <p className="text-moq"><ReplyTime minutes={speed.minutes} /></p> : null}<p className="is-secondary">{speed.minutes ? t("replyShown") : t("replyHidden", { n: speed.answered })}</p></section>}
       <section className="panel" aria-labelledby="team">
         <div className="panel-head"><h2 id="team" className="text-h3">{t("teamTitle")}</h2></div>

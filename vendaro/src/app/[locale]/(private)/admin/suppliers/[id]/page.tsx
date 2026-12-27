@@ -5,17 +5,20 @@ import { Answers } from "@/components/application-view";
 import { Dashboard } from "@/components/dashboard";
 import { Field, Form, SelectField, Submit, TextArea } from "@/components/form";
 import { FormDialog } from "@/components/form-dialog";
+import { Payments, PlanTag, PlanUntil } from "@/components/plan";
 import { Banner, DateText, Details, Tag } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
-import { endPlan, recheck, restore, setPlan, suspend } from "@/lib/admin-actions";
+import { confirmPayment, endPlan, recheck, recordPayment, refusePayment, restore, setPlan, suspend } from "@/lib/admin-actions";
 import { loadApplication } from "@/lib/application";
-import { isId, pickName } from "@/lib/names";
+import { priceText } from "@/lib/format";
+import { isId, label, pickName } from "@/lib/names";
 import { pageMeta } from "@/lib/page-meta";
+import { lastDay, loadPayments, loadPlan } from "@/lib/plans";
 import { requireSession } from "@/lib/session";
 import { db } from "@/lib/supabase";
 import { unitNames } from "@/lib/supplier-page";
-import { isoDay, isPast } from "@/lib/time";
+import { isoDay } from "@/lib/time";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/admin/suppliers/[id]">): Promise<Metadata> {
   const t = await getTranslations("nav");
@@ -26,12 +29,11 @@ export default async function Page({ params }: PageProps<"/[locale]/admin/suppli
   await requireSession("admin", `/admin/suppliers/${id}`);
   const data = isId(id) ? await loadApplication("supplier", id) : null;
   if (!data?.state.approved_at) notFound();
-  const [t, locale] = await Promise.all([getTranslations("admin"), getLocale()]);
+  const [t, p, c, locale] = await Promise.all([getTranslations("admin"), getTranslations("plan"), getTranslations("common"), getLocale()]);
   const supabase = await db();
-  const [plan, access] = await Promise.all([supabase.from("supplier_subscriptions").select("status, current_period_end").eq("supplier_id", id).maybeSingle(), supabase.rpc("supplier_visibility", { p_supplier: id })]);
-  if (plan.error ?? access.error) throw plan.error ?? access.error;
-  // The plan runs to the end of its last day, so the stored moment is the start of the next one.
-  const last = plan.data && new Date(new Date(plan.data.current_period_end).getTime() - 1).toISOString(), running = !!plan.data && plan.data.status !== "expired" && !isPast(plan.data.current_period_end);
+  const [plan, payments, access, currencies] = await Promise.all([loadPlan(id), loadPayments(id), supabase.rpc("supplier_visibility", { p_supplier: id }), supabase.from("currencies").select("code, names").eq("is_active", true).order("code")]);
+  if (access.error ?? currencies.error) throw access.error ?? currencies.error;
+  const claim = payments.find((x) => x.status === "claimed");
   const units = Object.fromEntries((await unitNames(locale)).map((u) => [u.value, u.label]));
   const name = pickName(data.texts, locale), { state, checks } = data, approvedAt = data.state.approved_at;
   return (
@@ -42,13 +44,31 @@ export default async function Page({ params }: PageProps<"/[locale]/admin/suppli
         <aside className="stack" style={{ "--gap": "var(--space-6)" } as React.CSSProperties}>
           <section className="action-card">
             <div className="row" style={{ justifyContent: "space-between" }}><h2 className="text-h3">{t("planTitle")}</h2>{access.data === "public" ? <Tag kind="success">{t("visible")}</Tag> : <Tag>{t("notVisible")}</Tag>}</div>
-            {plan.data ? <Details rows={[[t("planKind"), plan.data.status === "trial" ? t("trial") : plan.data.status === "active" ? t("paid") : t(plan.data.status as "expired")], [t("planUntil"), <DateText key="u" value={last!} />]]} /> : <p className="text-body-sm is-secondary">{t("planNone")}</p>}
-            <Form action={setPlan} hidden={{ id }} saved={t("planSaved")}>
-              <SelectField name="kind" label={t("planKind")} initial={plan.data?.status === "active" ? "active" : "trial"} options={[{ value: "trial", label: t("trial") }, { value: "active", label: t("paid") }]} />
-              <Field name="until" type="date" label={t("planUntil")} help={t("planHelp")} initial={isoDay(30)} />
-              <Submit block kind="secondary">{t("planSave")}</Submit>
-            </Form>
-            {running && <FormDialog action={endPlan} hidden={{ id }} open={t("planEnd")} title={t("planEndTitle")} body={t("planEndBody")} keep={t("keepPlan")} confirm={t("planEnd")} />}
+            <div className="row"><PlanTag status={plan.status} /></div>
+            {plan.status === "none" ? <p className="text-body-sm is-secondary">{t("planNone")}</p> : plan.status === "payment_failed" ? <p className="text-body-sm">{p.rich("failedBody", { date: () => <DateText value={lastDay(plan.graceUntil!)} /> })}</p> : <PlanUntil plan={plan} />}
+            {claim && (
+              <div className="stack">
+                <h3 className="text-label">{t("claimTitle")}</h3>
+                <Details rows={[[t("amount"), <span key="a" className="num" dir="ltr">{priceText(claim.amount, null, claim.currency_code)}</span>], [p("date"), <DateText key="d" value={claim.created_at} />], [p("reference"), claim.reference && <bdi>{claim.reference}</bdi>]]} />
+                <p className="text-body-sm is-secondary">{t("claimBody")}</p>
+                <Form action={confirmPayment} hidden={{ id: claim.id }}><Submit block kind="secondary">{t("confirmPayment")}</Submit></Form>
+                <FormDialog action={refusePayment} hidden={{ id: claim.id }} open={t("refusePayment")} title={t("refuseTitle")} body={t("refuseBody")} keep={c("cancel")} confirm={t("refusePayment")}><TextArea name="reason" label={t("why")} maxLength={1000} /></FormDialog>
+              </div>
+            )}
+            {!plan.online && !claim && (
+              <FormDialog kind="primary" action={recordPayment} hidden={{ id }} open={t("recordPayment")} title={t("recordPayment")} body={t("recordBody")} keep={c("cancel")} confirm={t("confirmPayment")}>
+                <div className="pair"><Field name="months" label={t("months")} inputMode="numeric" initial="1" /><Field name="amount" label={t("amount")} inputMode="decimal" initial={plan.newPrice ? String(plan.newPrice) : ""} /></div>
+                <SelectField name="currency" label={t("currency")} initial={plan.newCurrency} options={currencies.data!.map((x) => ({ value: x.code, label: label(x.names, locale) }))} />
+                <Field name="reference" label={p("reference")} help={p("referenceHelp")} maxLength={120} autoComplete="off" />
+              </FormDialog>
+            )}
+            {!plan.online && (
+              <FormDialog kind="primary" action={setPlan} hidden={{ id }} open={t("planChange")} title={t("planChange")} body={t("planChangeBody")} keep={c("cancel")} confirm={t("planSave")}>
+                <SelectField name="kind" label={t("planKind")} initial={plan.status === "active" ? "active" : "trial"} options={[{ value: "trial", label: p("trial") }, { value: "active", label: t("paid") }]} />
+                <Field name="until" type="date" label={t("planUntil")} help={t("planHelp")} initial={isoDay(30)} />
+              </FormDialog>
+            )}
+            {plan.status !== "none" && plan.status !== "expired" && <FormDialog action={endPlan} hidden={{ id }} open={t("planEnd")} title={t("planEndTitle")} body={t("planEndBody")} keep={t("keepPlan")} confirm={t("planEnd")} />}
           </section>
           <section className="action-card">
             <h2 className="text-h3">{t("recheckTitle")}</h2>
@@ -64,7 +84,7 @@ export default async function Page({ params }: PageProps<"/[locale]/admin/suppli
             ? <Form action={restore} hidden={{ id }}><Submit kind="secondary">{t("restore")}</Submit></Form>
             : <FormDialog action={suspend} hidden={{ id }} open={t("suspend")} title={t("suspendTitle")} body={t("suspendBody")} keep={t("keepActive")} confirm={t("suspend")}><TextArea name="reason" label={t("why")} maxLength={1000} /></FormDialog>}
         </aside>
-        <div className="stack" style={{ "--gap": "var(--space-6)" } as React.CSSProperties}><Answers data={data} units={units} /></div>
+        <div className="stack" style={{ "--gap": "var(--space-6)" } as React.CSSProperties}><Answers data={data} units={units} /><Payments items={payments} /></div>
       </div>
     </Dashboard>
   );

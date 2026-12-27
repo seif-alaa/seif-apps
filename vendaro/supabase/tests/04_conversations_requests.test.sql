@@ -1,5 +1,6 @@
 begin;
-delete from conversations; delete from suppliers; delete from sourcing_requests; -- demo data; rolled back at the end
+set local client_min_messages = warning;
+truncate conversations, suppliers, sourcing_requests cascade; -- demo data; rolled back at the end
 \ir setup/helpers.psql
 select plan(41);
 create function pg_temp.start_conversation(p_supplier uuid, p_body text, p_key uuid default gen_random_uuid()) returns jsonb language sql as $$ select public.send_message(p_body, p_key, null, p_supplier) $$;

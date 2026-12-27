@@ -3,19 +3,19 @@ import type { ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
 import { type Counts, getCounts } from "@/lib/conversations";
 import { getSession } from "@/lib/session";
-import { ApplicationIcon, BellIcon, CalendarIcon, ChangeIcon, FactoryIcon, FlagIcon, GridIcon, HistoryIcon, MessageIcon, PhotoIcon, ProductIcon, RequestIcon, ShieldIcon, TagsIcon, UserIcon, UserXIcon } from "./icons";
+import { ApplicationIcon, BellIcon, CalendarIcon, ChangeIcon, FactoryIcon, FlagIcon, GridIcon, HistoryIcon, MessageIcon, PhotoIcon, PlanIcon, ProductIcon, RequestIcon, ShieldIcon, TagsIcon, UserIcon, UserXIcon } from "./icons";
 import { LanguageSwitch } from "./language-switch";
 import { Count } from "./live";
 import { Header } from "./shell";
 import { Logo } from "./ui";
 
 const areas = {
-  supplier: [["/supplier", "overview", GridIcon], ["/supplier/messages", "messages", MessageIcon], ["/supplier/requests", "requests", RequestIcon], ["/supplier/products", "products", ProductIcon], ["/supplier/profile", "profile", PhotoIcon], ["/supplier/application", "application", ApplicationIcon], ["/supplier/verification", "verification", ShieldIcon], ["/notifications", "notifications", BellIcon], ["/account", "account", UserIcon]],
-  admin: [["/admin", "overview", GridIcon], ["/admin/applications", "applications", ApplicationIcon], ["/admin/interviews", "interviews", CalendarIcon], ["/admin/suppliers", "suppliers", FactoryIcon],
+  supplier: [["/supplier", "overview", GridIcon], ["/supplier/messages", "messages", MessageIcon], ["/supplier/requests", "requests", RequestIcon], ["/supplier/products", "products", ProductIcon], ["/supplier/profile", "profile", PhotoIcon], ["/supplier/application", "application", ApplicationIcon], ["/supplier/verification", "verification", ShieldIcon], ["/supplier/plan", "plan", PlanIcon], ["/notifications", "notifications", BellIcon], ["/account", "account", UserIcon]],
+  admin: [["/admin", "overview", GridIcon], ["/admin/applications", "applications", ApplicationIcon], ["/admin/interviews", "interviews", CalendarIcon], ["/admin/suppliers", "suppliers", FactoryIcon], ["/admin/subscriptions", "subscriptions", PlanIcon],
     ["/admin/requests", "requests", RequestIcon], ["/admin/reports", "reports", FlagIcon], ["/admin/products", "products", ProductIcon], ["/admin/categories", "categories", TagsIcon], ["/admin/changes", "changes", ChangeIcon], ["/admin/accounts", "accounts", UserXIcon], ["/admin/log", "log", HistoryIcon], ["/notifications", "notifications", BellIcon], ["/account", "account", UserIcon]],
 } as const;
 const badges: Record<string, (keyof Counts)[] | undefined> = { "/supplier/messages": ["supplier"], "/notifications": ["notifications"] };
-const ownerOnly = ["/supplier/profile", "/supplier/application", "/supplier/verification"];
+const ownerOnly = ["/supplier/profile", "/supplier/application", "/supplier/verification", "/supplier/plan"];
 
 /** Side menu on wide screens. Below 1024px the same links are in the header menu. */
 export async function Dashboard({ area, current, children }: { area: keyof typeof areas; current: string; children: ReactNode }) {

@@ -23,7 +23,10 @@ languages, countries, cities, currencies, categories. Names are stored per langu
 - **supplier_private** (A): legal name, factory address, contact person, email, phone. Never public.
 - **supplier_state** (A): approved, suspended, optional re-check date.
 - **supplier_verifications** (A): interview, quality check and last check dates, shown in the badge panel.
-- **supplier_subscriptions** (A, screens in E): trial, active, payment failed, cancelled, expired.
+- **supplier_subscriptions** (A, E): one per company. Trial, active, payment failed, cancelled, expired, with the end date, the end of grace, and for online plans the provider's reference and the agreed price.
+- **subscription_payments** (E): every payment, online or outside the site: amount, months, status, reference, who decided. Owner and admins read it, nobody writes it directly. No place for card details, and card numbers are refused.
+- **plan_settings** (E): one row. Price, currency, free days, grace days, how to pay. Visitors read only price, currency and free days.
+- **app.payment_events**, **app.provider_stops** (E): provider messages already counted, and online subscriptions the provider must still stop.
 - **supplier_change_requests, supplier_documents** (A, screens in B): see "Re-checking".
 - **applications**: one row per attempt. `draft`, `applied`, `interview`, `quality_check`, `approved`, `rejected`. Changes only through functions: owners fill in and send, admins decide. Locked once sent, except while an information request is open.
 - **supplier_categories**, **supplier_photos**: what they make, and sample or factory photos. Private unless the owner shows one on the profile (`on_profile`).
